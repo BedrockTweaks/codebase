@@ -1,5 +1,5 @@
 import type { CreatePackDto, GeneratedPackResponse, PacksJSON } from '@bt/types';
-import { generatedPackResponseSchema } from '@bt/types';
+import { generatedPackResponseSchema, getPackConflictRules } from '@bt/types';
 import AdmZip from 'adm-zip';
 import type { Context } from 'hono';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -27,8 +27,30 @@ const packsJSON: PacksJSON = {
         { id: 'broken_zombies', name: 'Broken Zombies', disabled: true },
       ],
     },
+    {
+      id: 'hearts',
+      name: 'Hearts',
+      mutuallyExclusive: true,
+      packs: [{ id: 'red', incompatibilities: ['aesthetic/'] }, { id: 'blue' }],
+    },
+    {
+      id: 'hearts/pride',
+      packs: [{ id: 'rainbow' }],
+    },
+    {
+      id: 'hearts/holiday/snow',
+      mutuallyExclusive: true,
+      packs: [{ id: 'rainbow' }],
+    },
   ],
-  combinations: [],
+  combinations: [
+    { id: 'extras/red_alex', combines: ['hearts/red', 'aesthetic/alex_zombies'], resolvesIncompatibilities: [['hearts/red', 'aesthetic/alex_zombies']] },
+    {
+      id: 'extras/red_alex_ari',
+      combines: ['hearts/red', 'aesthetic/alex_zombies', 'aesthetic/ari_zombies'],
+      resolvesIncompatibilities: [['aesthetic/ari_zombies', 'hearts/red']],
+    },
+  ],
   deepMergeFiles: [
     { filename: 'zombie.entity.json', filepath: ZOMBIE_ENTITY_PATH },
     { filename: 'en_US.lang', filepath: '/texts/en_US.lang' },
@@ -113,10 +135,12 @@ describe('handleCreatePack', () => {
     storageUrl = mkdtempSync(join(tmpdir(), 'bt-e2e-storage-'));
     cacheDir = mkdtempSync(join(tmpdir(), 'bt-e2e-cache-'));
     downloadsDir = join(cacheDir, 'downloads');
+    const sharesDir = join(cacheDir, 'shares');
 
     process.env['STORAGE_URL'] = storageUrl;
     process.env['METADATA_AUTHORS'] = 'BedrockTweaks';
     process.env['CACHE_DIR'] = cacheDir;
+    process.env['SHARES_DIR'] = sharesDir;
 
     // fetchAppVersion() would otherwise call the GitHub releases API.
     vi.stubGlobal('fetch', () => Promise.resolve({
@@ -138,10 +162,15 @@ describe('handleCreatePack', () => {
     await writePackFile('files/aesthetic/alex_zombies', '/textures/entity/alex.png', 'alex');
     await writePackFile('files/aesthetic/ari_zombies', '/textures/entity/ari.png', 'ari');
     await writePackFile('files/aesthetic/alex_zombies', '/pack_icon.png', 'should be replaced');
+    await writePackFile('files/hearts/red', '/textures/ui/heart.png', 'red');
+    await writePackFile('files/hearts/pride/rainbow', '/textures/ui/rainbow.png', 'rainbow');
+    await writePackFile('extras/red_alex', '/textures/ui/heart.png', 'combined');
+    await writePackFile('extras/red_alex_ari', '/textures/ui/heart.png', 'three-pack combination');
 
     await initCacheDir({
       storageUrl,
       cacheDir,
+      sharesDir,
       production: false,
       nodePort: 8000,
       metadataAuthors: 'BedrockTweaks',
@@ -306,5 +335,77 @@ describe('handleCreatePack', () => {
     await generate();
 
     expect((await fs.stat(join(assemblyDir, zip))).mtimeMs).toBeGreaterThan(before.mtimeMs);
+  });
+
+  it.each([
+    { name: 'two choices in one category', categories: [{ id: 'hearts', packs: ['red', 'blue'] }] },
+    { name: 'repeated category rows', categories: [{ id: 'hearts', packs: ['red'] }, { id: 'hearts', packs: ['blue'] }] },
+    { name: 'a parent and a descendant', categories: [{ id: 'hearts', packs: ['red'] }, { id: 'hearts/pride', packs: ['rainbow'] }] },
+    { name: 'two descendants with the same pack ID', categories: [{ id: 'hearts/pride', packs: ['rainbow'] }, { id: 'hearts/holiday/snow', packs: ['rainbow'] }] },
+  ])('rejects $name before writing a download', async ({ categories }) => {
+    const before = (await fs.readdir(downloadsDir)).length;
+
+    expect(await rejection({ name: 'Conflicting choices', categories })).toEqual({
+      status: 400,
+      message: 'Choose at most one pack in each of these categories and their subcategories: Hearts.',
+    });
+    expect((await fs.readdir(downloadsDir)).length).toBe(before);
+  });
+
+  it('assembles a descendant with a compatible pack outside its exclusive subtree', async () => {
+    const result = await generate({
+      name: 'Rainbow Alex',
+      categories: [{ id: 'aesthetic', packs: ['alex_zombies'] }, { id: 'hearts/pride', packs: ['rainbow'] }],
+    });
+    const downloadPath = new URL(result.downloadUrl).pathname.split('/').slice(-2);
+    const pack = new AdmZip(join(downloadsDir, ...downloadPath));
+
+    expect(pack.readAsText('textures/entity/alex.png')).toBe('alex');
+    expect(pack.readAsText('textures/ui/rainbow.png')).toBe('rainbow');
+  });
+
+  it('still applies a combination across categories when each choice is valid', async () => {
+    const result = await generate({
+      name: 'Red Alex',
+      categories: [{ id: 'hearts', packs: ['red'] }, { id: 'aesthetic', packs: ['alex_zombies'] }],
+    });
+    const downloadPath = new URL(result.downloadUrl).pathname.split('/').slice(-2);
+    const pack = new AdmZip(join(downloadsDir, ...downloadPath));
+
+    expect(pack.readAsText('textures/ui/heart.png')).toBe('combined');
+  });
+
+  it('rejects a category conflict in either request order until the whole combination is selected', async () => {
+    const categories = [{ id: 'aesthetic', packs: ['ari_zombies'] }, { id: 'hearts', packs: ['red'] }];
+
+    for (const selection of [categories, [...categories].reverse()]) {
+      expect(await rejection({ name: 'Conflicting pair', categories: selection })).toEqual({
+        status: 400,
+        message: expect.stringContaining('red and Ari Zombies'),
+      });
+    }
+
+    const result = await generate({
+      name: 'All variants combined',
+      categories: [...categories, { id: 'aesthetic', packs: ['alex_zombies'] }],
+    });
+    const pack = new AdmZip(join(downloadsDir, ...new URL(result.downloadUrl).pathname.split('/').slice(-2)));
+
+    expect(pack.readAsText('textures/ui/heart.png')).toBe('three-pack combination');
+  });
+
+  it('expands literal category references across descendants and keeps category boundaries', () => {
+    const rules = getPackConflictRules([
+      { id: 'aesthetic', packs: [{ id: 'dragon_elytra', incompatibilities: ['colors/elytra/', 'extras/*/'] }] },
+      { id: 'colors/elytra', packs: [{ id: 'blue' }, { id: 'disabled', disabled: true }] },
+      { id: 'colors/elytra/shades', packs: [{ id: 'navy' }] },
+      { id: 'colors/elytra_extra', packs: [{ id: 'rainbow' }] },
+      { id: 'extras/elytra', packs: [{ id: 'white' }] },
+    ]);
+
+    expect(rules.map(({ packs }) => packs.map(pack => pack.path))).toEqual([
+      ['aesthetic/dragon_elytra', 'colors/elytra/blue'],
+      ['aesthetic/dragon_elytra', 'colors/elytra/shades/navy'],
+    ]);
   });
 });

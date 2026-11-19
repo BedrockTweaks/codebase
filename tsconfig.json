@@ -1,4 +1,13 @@
 {
+    // Shared compiler options. `pnpm typecheck` runs the workspace projects.
+    "files": [],
+    "references": [
+        { "path": "./apps/api" },
+        { "path": "./apps/web" },
+        { "path": "./packages/adsense" },
+        { "path": "./packages/analytics" },
+        { "path": "./packages/types" }
+    ],
     "compilerOptions": {
         "target": "ES2022",
         "module": "ESNext",

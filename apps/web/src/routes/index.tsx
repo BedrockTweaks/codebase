@@ -1,215 +1,161 @@
-import { AdSense } from '@bt/adsense';
-import { ADSENSE_CONFIG } from '@/config/adsense';
-import { useCraftingTweaks } from '@/hooks/api/useCraftingTweaks';
-import { useResourcePacks } from '@/hooks/api/useResourcePacks';
-import { Section, type Category, type Pack } from '@/models';
-import { Link } from '@/theming/components';
-import { getApiUrl } from '@/utils/api';
-import { Circle, Flex, Grid, GridItem, Heading, Image, SimpleGrid, Stack, Text, VStack } from '@chakra-ui/react';
+import { AdSlotPlaceholder } from '@/components/AdSlotPlaceholder';
+import { Link, PackCard } from '@/theming/components';
+import { Box, Flex, Grid, Heading, Image, Stack, Text, useSlotRecipe } from '@chakra-ui/react';
 import { createFileRoute } from '@tanstack/react-router';
-import { JSX, useEffect, useState } from 'react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { JSX } from 'react';
 import { FaDiscord, FaGithub } from 'react-icons/fa';
 
 export const Route = createFileRoute('/')({
   component: Landing,
   head: () => ({
-    meta: [
-      {
-        title: 'Bedrock Tweaks',
-      },
-    ],
+    meta: [{ title: 'Bedrock Tweaks' }],
   }),
 });
 
+const previews = [
+  { name: 'Short Swords', image: 'short-swords.png' },
+  { name: '3D Mace', image: '3d-mace.png' },
+  { name: 'Dark UI', image: 'dark-ui.png' },
+  { name: 'Lower Fire', image: 'lower-fire.png' },
+  { name: 'Sun & Moon', image: 'sun-and-moon.png' },
+  { name: 'Craftable Blackstone', image: 'craftable-blackstone.png' },
+] as const;
+
 function Landing(): JSX.Element {
-  const { data: rpData } = useResourcePacks();
-  // const { data: addonsData } = useAddons();
-  const { data: ctData } = useCraftingTweaks();
-
-  const [rpImage, setRpImage] = useState<string>('');
-  const [ctImage, setCtImage] = useState<string>('');
-
-  useEffect(() => {
-    if (!rpData && !ctData) {
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      if (rpData) {
-        setRpImage(getRandomImage(rpData.categories, Section.ResourcePacks));
-      }
-
-      if (ctData) {
-        setCtImage(getRandomImage(ctData.categories, Section.CraftingTweaks));
-      }
-    }, 0);
-
-    return (): void => clearTimeout(timeout);
-  }, [rpData, ctData]);
+  const recipe = useSlotRecipe({ key: 'home' });
+  const styles = recipe();
 
   return (
-    <Grid templateColumns={{ base: '1fr', md: '1fr 2fr 1fr' }} gap={'0'} pt={'20'} pb={'auto'}>
-      {/* Left Ad Column - Hidden on mobile */}
-      <GridItem hideBelow={'md'}>
-        <Flex justify={'center'} align={'start'} p={'4'} position={'sticky'} top={'20'}>
-          <AdSense
-            slot={ADSENSE_CONFIG.slots.homepageLeftSidebar}
-            responsive={true}
-          />
-        </Flex>
-      </GridItem>
-
-      {/* Main Content */}
-      <GridItem>
-        <VStack gap={'8'} px={'4'}>
-          {/* Logo */}
-          <Image src={'/assets/images/logo-white.svg'} alt={'Bedrock Tweaks'} maxW={'full'} my={'5'} />
-
-          {/* Title and Subtitle */}
-          <VStack gap={'4'} textAlign={'center'}>
-            <Heading as={'h1'} fontSize={{ base: '3xl', md: '4xl' }} fontWeight={'medium'} lineHeight={'normal'} color={'white'}>
-              {'A Complete Unofficial Port of Vanilla Tweaks to Minecraft Bedrock Edition'}
-            </Heading>
-            <Heading as={'h2'} fontSize={{ base: '2xl', md: '3xl' }} color={'white'} fontWeight={'normal'}>
-              {'Official Website: '}
-              <Link asChild variant={'underline'} target={'_blank'} rel={'noopener noreferrer'}>
-                <a href={'https://vanillatweaks.net'}>
-                  {'Vanilla Tweaks'}
+    <Box as={'main'} css={styles.root}>
+      <Grid css={styles.layout}>
+        <Box css={styles.rail}>
+          <AdSlotPlaceholder placement={'homepageLeftSidebar'} format={'rail'} />
+        </Box>
+        <Box css={styles.container}>
+          <Box as={'section'} aria-labelledby={'home-title'} css={styles.hero}>
+            <Box>
+              <Heading as={'h1'} id={'home-title'} css={styles.title}>
+                {'Minecraft Bedrock.'}
+                <br />
+                <Box as={'span'} color={'home.accent'}>{'Your way.'}</Box>
+              </Heading>
+              <Text css={styles.description}>
+                {'Small details. New possibilities. More ways to make Minecraft yours.'}
+              </Text>
+              <Link asChild variant={'action'} mt={'8'}>
+                <a href={'#collections'}>
+                  {'Explore the collections'}
+                  <ArrowDown size={18} aria-hidden={'true'} />
                 </a>
               </Link>
-            </Heading>
-          </VStack>
+            </Box>
 
-          {/* Three Sections Grid */}
-          <SimpleGrid columns={{ base: 1, sm: 3 }} gap={{ base: '12', sm: '6' }} w={'full'} mt={'8'} textAlign={'center'}>
-            {/* Resource Packs */}
-            <VStack align={'center'} justify={'space-between'}>
-              <Link to={'/resource-packs'} variant={'underline'} fontSize={{ base: 'xl', md: '2xl' }}>
-                {'Resource Packs'}
-              </Link>
-              {rpImage && (
-                <Link to={'/resource-packs'}>
-                  <Image
-                    src={rpImage}
-                    alt={'Resource Pack'}
-                    boxSize={'24'}
-                    objectFit={'contain'}
-                    cursor={'pointer'}
-                  />
-                </Link>
-              )}
-            </VStack>
+            <Box css={styles.showcase} aria-label={'A selection of Bedrock Tweaks packs'}>
+              <Grid css={styles.heroPacks}>
+                {previews.map((preview, index) => (
+                  <PackCard
+                    key={preview.image}
+                    asChild
+                    css={styles.heroPack}
+                  >
+                    <Link
+                      to={index === 5 ? '/crafting-tweaks' : '/resource-packs'}
+                      unstyled
+                      aria-label={`Explore ${preview.name} and more ${index === 5 ? 'Crafting Tweaks' : 'Resource Packs'}`}
+                    >
+                      <Image src={`/assets/images/home/${preview.image}`} alt={''} css={styles.heroPackIcon} htmlWidth={90} htmlHeight={90} />
+                      <Text css={styles.heroPackName}>{preview.name}</Text>
+                    </Link>
+                  </PackCard>
+                ))}
+              </Grid>
+            </Box>
+          </Box>
 
-            {/* Addons */}
-            <VStack align={'center'} justify={'space-between'}>
-              <VStack gap={'2'}>
-                <Link to={'/addons'} variant={'underline'} fontSize={{ base: 'xl', md: '2xl' }}>
-                  {'Addons'}
-                </Link>
-                <Text fontSize={{ base: 'base', md: 'lg' }} color={'white'}>
-                  {'Equivalent to Java Data Packs'}
-                </Text>
-              </VStack>
-              {/* {addonsImage && (
-                <Link to={'/addons'}>
-                  <Image
-                    src={addonsImage}
-                    alt={'Addon'}
-                    boxSize={'24'}
-                    objectFit={'contain'}
-                    cursor={'pointer'}
-                  />
-                </Link>
-              )} */}
-              <Link to={'/addons'}>
-                <Image
-                  src={'assets/images/soontm.webp'}
-                  alt={'Addon'}
-                  boxSize={'24'}
-                  objectFit={'contain'}
-                  cursor={'pointer'}
-                />
-              </Link>
-            </VStack>
+          <Box mb={{ base: '10', md: '12' }}>
+            <AdSlotPlaceholder placement={'homepageTop'} format={'banner'} />
+          </Box>
 
-            {/* Crafting Tweaks */}
-            <VStack align={'center'} justify={'space-between'}>
-              <Link to={'/crafting-tweaks'} variant={'underline'} fontSize={{ base: 'xl', md: '2xl' }}>
-                {'Crafting Tweaks'}
-              </Link>
-              {ctImage && (
-                <Link to={'/crafting-tweaks'}>
-                  <Image
-                    src={ctImage}
-                    alt={'Crafting Tweak'}
-                    boxSize={'24'}
-                    objectFit={'contain'}
-                    cursor={'pointer'}
-                  />
-                </Link>
-              )}
-            </VStack>
-          </SimpleGrid>
-
-          {/* Discord and GitHub Links */}
-          <Stack gap={'5'} mt={'10'} align={'center'}>
-            <Link asChild variant={'underline'} target={'_blank'} rel={'noopener noreferrer'}>
-              <a href={'/discord'}>
-                <Flex align={'center'} gap={'2'}>
-                  <Text fontSize={{ base: 'lg', md: 'xl' }}>{'Join the Discord!'}</Text>
-                  <Circle size={'10'} bg={'black'}>
-                    <FaDiscord size={24} color={'white'} />
-                  </Circle>
+          <Box as={'section'} id={'collections'} aria-label={'Collections'} scrollMarginTop={'28'}>
+            <Grid templateColumns={{ base: '1fr', lg: 'repeat(3, minmax(0, 1fr))' }} gap={'4'}>
+              <Link to={'/resource-packs'} unstyled className={'group'} css={styles.collection}>
+                <Box maxW={'65%'}>
+                  <Text css={styles.eyebrow} mb={'4'}>{'A fresh perspective'}</Text>
+                  <Heading as={'h2'} fontSize={{ base: '3xl', md: '4xl' }} fontWeight={'bold'} letterSpacing={'-0.04em'} mb={'4'}>{'Resource Packs'}</Heading>
+                  <Text color={'home.muted'} lineHeight={'tall'}>{'Refresh the look and feel, from your interface to the world around you.'}</Text>
+                </Box>
+                <Image src={'/assets/images/home/3d-mace.png'} alt={''} css={styles.collectionArtwork} htmlWidth={90} htmlHeight={90} loading={'lazy'} />
+                <Flex align={'center'} gap={'3'} mt={'8'} fontWeight={'semibold'}>
+                  {'Explore Resource Packs'}
+                  <ArrowUpRight size={19} aria-hidden={'true'} />
                 </Flex>
-              </a>
-            </Link>
-            <Link asChild variant={'underline'} target={'_blank'} rel={'noopener noreferrer'}>
-              <a href={'/github'}>
-                <Flex align={'center'} gap={'2'}>
-                  <Text fontSize={{ base: 'lg', md: 'xl' }}>{'Contribute in GitHub!'}</Text>
-                  <Circle size={'10'} bg={'black'}>
-                    <FaGithub size={24} color={'white'} />
-                  </Circle>
+              </Link>
+              <Link to={'/addons'} unstyled className={'group'} css={styles.collection}>
+                <Box maxW={'65%'}>
+                  <Text css={styles.eyebrow} mb={'4'}>{'More ways to play'}</Text>
+                  <Heading as={'h2'} fontSize={{ base: '3xl', md: '4xl' }} fontWeight={'bold'} letterSpacing={'-0.04em'} mb={'4'}>{'Addons'}</Heading>
+                  <Text fontSize={'2xs'} fontWeight={'semibold'} letterSpacing={'wide'} textTransform={'uppercase'} color={'home.accent'} bg={'primary.subtle'} px={'3'} py={'1'} borderRadius={'full'} display={'inline-block'} mb={'4'}>{'Coming Soon'}</Text>
+                  <Text color={'home.muted'} lineHeight={'tall'}>{'More ways to make your world your own.'}</Text>
+                </Box>
+                <Image src={'/assets/images/soontm.webp'} alt={''} css={styles.collectionArtwork} objectFit={'contain'} loading={'lazy'} />
+                <Flex align={'center'} gap={'3'} mt={'8'} fontWeight={'semibold'}>
+                  {'Explore Addons'}
+                  <ArrowUpRight size={19} aria-hidden={'true'} />
                 </Flex>
-              </a>
+              </Link>
+              <Link to={'/crafting-tweaks'} unstyled className={'group'} css={styles.collection}>
+                <Box maxW={'65%'}>
+                  <Text css={styles.eyebrow} mb={'4'}>{'A little more practical'}</Text>
+                  <Heading as={'h2'} fontSize={{ base: '3xl', md: '4xl' }} fontWeight={'bold'} letterSpacing={'-0.04em'} mb={'4'}>{'Crafting Tweaks'}</Heading>
+                  <Text color={'home.muted'} lineHeight={'tall'}>{'Thoughtful recipe changes that make your crafting table work for you.'}</Text>
+                </Box>
+                <Image src={'/assets/images/home/craftable-blackstone.png'} alt={''} css={styles.collectionArtwork} htmlWidth={90} htmlHeight={90} loading={'lazy'} />
+                <Flex align={'center'} gap={'3'} mt={'8'} fontWeight={'semibold'}>
+                  {'Explore Crafting Tweaks'}
+                  <ArrowUpRight size={19} aria-hidden={'true'} />
+                </Flex>
+              </Link>
+            </Grid>
+          </Box>
+
+          <Box mt={{ base: '10', md: '12' }}>
+            <AdSlotPlaceholder placement={'homepageBottom'} format={'banner'} />
+          </Box>
+
+          <Box as={'section'} aria-labelledby={'community-title'} css={styles.community}>
+            <Box>
+              <Heading as={'h2'} id={'community-title'} css={styles.sectionTitle} mb={'4'}>{'Better, together.'}</Heading>
+              <Text color={'home.muted'} maxW={'lg'} lineHeight={'tall'}>{'Have an idea, found a bug, or just want to talk tweaks? Come say hello.'}</Text>
+            </Box>
+            <Stack gap={'4'} align={{ base: 'stretch', md: 'center' }}>
+              <Link asChild variant={'action'} target={'_blank'} rel={'noopener noreferrer'}>
+                <a href={'/discord'}>
+                  <FaDiscord size={20} aria-hidden={'true'} />
+                  {'Join the Discord'}
+                  <ArrowUpRight size={17} aria-hidden={'true'} />
+                </a>
+              </Link>
+              <Link asChild variant={'nav'} target={'_blank'} rel={'noopener noreferrer'} fontSize={'sm'} gap={'2'} justifyContent={'center'}>
+                <a href={'/github'}>
+                  <FaGithub size={16} aria-hidden={'true'} />
+                  {'Contribute on GitHub'}
+                </a>
+              </Link>
+            </Stack>
+          </Box>
+          <Text color={'home.muted'} fontSize={'sm'} textAlign={'center'} mt={'10'} lineHeight={'tall'}>
+            {'An unofficial port of '}
+            <Link asChild variant={'nav'} target={'_blank'} rel={'noopener noreferrer'} textDecoration={'underline'} textUnderlineOffset={'3px'}>
+              <a href={'https://vanillatweaks.net'}>{'Vanilla Tweaks'}</a>
             </Link>
-          </Stack>
-
-          {/* Bottom Ad - Visible on all devices */}
-          <AdSense
-            slot={ADSENSE_CONFIG.slots.homepageBottom}
-            responsive={true}
-          />
-        </VStack>
-      </GridItem>
-
-      {/* Right Ad Column - Hidden on mobile */}
-      <GridItem hideBelow={'md'}>
-        <Flex justify={'center'} align={'start'} p={'4'} position={'sticky'} top={'20'}>
-          <AdSense
-            slot={ADSENSE_CONFIG.slots.homepageRightSidebar}
-            responsive={true}
-          />
-        </Flex>
-      </GridItem>
-    </Grid>
+            {', made for Minecraft Bedrock Edition.'}
+          </Text>
+        </Box>
+        <Box css={styles.rail}>
+          <AdSlotPlaceholder placement={'homepageRightSidebar'} format={'rail'} />
+        </Box>
+      </Grid>
+    </Box>
   );
-}
-
-function getRandomImage(categories: Category[], section: Section): string {
-  if (categories.length === 0) {
-    return '';
-  }
-
-  const randomCategoryIndex = Math.floor(Math.random() * categories.length);
-  const selectedCategory = categories[randomCategoryIndex];
-
-  if (selectedCategory && selectedCategory.packs.length > 0) {
-    const randomPackIndex = Math.floor(Math.random() * selectedCategory.packs.length);
-    const selectedPack: Pack = selectedCategory.packs[randomPackIndex];
-
-    return `${getApiUrl(true)}/static/${section}/files/${selectedCategory.id}/${selectedPack.id}/pack_icon.png`;
-  }
-
-  return '';
 }

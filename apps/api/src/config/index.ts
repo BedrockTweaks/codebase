@@ -7,8 +7,10 @@ const configSchema = z.object({
   metadataAuthors: z.string().min(1),
   cacheDir: z.string().optional(),
   downloadsDir: z.string().optional(),
+  sharesDir: z.string().optional(),
   cacheMaxBytes: z.coerce.number().optional(),
   downloadsMaxBytes: z.coerce.number().optional(),
+  sharesMaxBytes: z.coerce.number().int().nonnegative().optional(),
 });
 
 export type Config = z.infer<typeof configSchema>;
@@ -26,9 +28,11 @@ export const getConfig = (): Config => {
     storageUrl: process.env['STORAGE_URL'],
     metadataAuthors: process.env['METADATA_AUTHORS'],
     cacheDir: process.env['CACHE_DIR'],
-    cacheMaxBytes: process.env['CACHE_MAX_BYTES'],
     downloadsDir: process.env['DOWNLOADS_DIR'],
+    sharesDir: process.env['SHARES_DIR'],
+    cacheMaxBytes: process.env['CACHE_MAX_BYTES'],
     downloadsMaxBytes: process.env['DOWNLOADS_MAX_BYTES'],
+    sharesMaxBytes: process.env['SHARES_MAX_BYTES'],
   });
 
   if (!result.success) {

@@ -30,6 +30,9 @@ pnpm test
 
 ## API Documentation
 
+With `PRODUCTION=false`, the API serves PNG and GIF pack icons from `STORAGE_URL`
+at `/static/<section>/files/.../pack_icon.<extension>` for local development.
+
 Interactive API docs available at `http://localhost:8000/api/docs` when running.
 
 ## Environment Variables

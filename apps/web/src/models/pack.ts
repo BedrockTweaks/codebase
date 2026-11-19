@@ -6,7 +6,7 @@ export interface Pack {
   description: string;
   message?: Message;
   version: string;
-  incompatibilities: string[];
+  incompatibilities?: string[];
   disabled?: boolean;
   /** Resolved server-side from disk; absent when the pack ships no icon. */
   iconExtension?: 'png' | 'gif';

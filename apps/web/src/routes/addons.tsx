@@ -1,4 +1,5 @@
 import { AdSense } from '@bt/adsense';
+import { AdSlotPlaceholder } from '@/components/AdSlotPlaceholder';
 import { ADSENSE_CONFIG } from '@/config/adsense';
 import { Link } from '@/theming/components';
 import { Box, Circle, Container, Flex, Image, Text } from '@chakra-ui/react';
@@ -44,27 +45,27 @@ function Addons(): JSX.Element {
               mx={'auto'}
             />
           </Box>
-          <Text fontSize={{ base: 'lg', md: 'xl' }} color={'white'} mb={6}>
+          <Text fontSize={{ base: 'lg', md: 'xl' }} color={'fg'} mb={6}>
             {'We\'re working hard to bring you the best addons for Minecraft Bedrock. Stay tuned!'}
           </Text>
 
           <Link asChild variant={'underline'} target={'_blank'} rel={'noopener noreferrer'}>
             <a href={'/discord'}>
               <Flex align={'center'} gap={'2'} justify={'center'}>
-                <Text color={'white'} fontSize={{ base: 'md', md: 'lg' }}>{'You can get more news in the Discord!'}</Text>
-                <Circle size={'10'} bg={'black'}>
-                  <FaDiscord size={24} color={'white'} />
+                <Text color={'fg'} fontSize={{ base: 'md', md: 'lg' }}>{'You can get more news in the Discord!'}</Text>
+                <Circle size={'10'} bg={'bg'}>
+                  <FaDiscord size={24} />
                 </Circle>
               </Flex>
             </a>
           </Link>
         </Box>
 
-        <AdSense
-          slot={ADSENSE_CONFIG.slots.addonsBottom}
-          responsive={true}
-          style={{ display: 'block', marginTop: '4rem' }}
-        />
+        <Box mt={'16'} w={'full'}>
+          <AdSlotPlaceholder placement={'addonsBottom'} format={'responsive'}>
+            <AdSense slot={ADSENSE_CONFIG.slots.addonsBottom} responsive={true} />
+          </AdSlotPlaceholder>
+        </Box>
       </Box>
     </Container>
   );

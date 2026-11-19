@@ -7,6 +7,7 @@ import type {
   PacksJSON,
   Section,
 } from '@bt/types';
+import { findPackConflicts, getExclusiveCategoryRoots, getPackConflictRules } from '@bt/types';
 import { getPacks } from './listing';
 import { InvalidSelectionError } from './selection-error';
 
@@ -55,10 +56,10 @@ export const getPacksPaths = async (
   section: Section,
   config: Config,
 ): Promise<string[]> => {
-  const categories = await convertToCategories(createPackDto, section, config);
-  const allCombinations = (await getPacks(section, config)).combinations;
+  const catalog = await getPacks(section, config);
+  const categories = convertToCategories(createPackDto, catalog);
 
-  return getRealPaths(categories, allCombinations);
+  return getRealPaths(categories, catalog.combinations);
 };
 
 /**
@@ -66,15 +67,15 @@ export const getPacksPaths = async (
  * than failing on the first, so one response tells the client everything that
  * drifted after a packs.json update.
  */
-const convertToCategories = async (
+const convertToCategories = (
   createPackDto: CreatePackDto,
-  section: Section,
-  config: Config,
-): Promise<Category[]> => {
-  const packsJSON: PacksJSON = await getPacks(section, config);
+  packsJSON: PacksJSON,
+): Category[] => {
   const unknownCategories: string[] = [];
   const unknownPacks: string[] = [];
   const disabledPacks: string[] = [];
+  const exclusiveRoots = getExclusiveCategoryRoots(packsJSON.categories);
+  const selectionsByExclusiveCategory = new Map<Category, Set<string>>();
   const categories: Category[] = [];
 
   for (const categoryDto of createPackDto.categories) {
@@ -86,6 +87,7 @@ const convertToCategories = async (
       continue;
     }
 
+    const root = exclusiveRoots.get(fullCategory.id);
     const packs: Pack[] = [];
 
     for (const packId of categoryDto.packs) {
@@ -97,6 +99,13 @@ const convertToCategories = async (
         disabledPacks.push(`${categoryDto.id}/${packId}`);
       } else {
         packs.push(pack);
+
+        if (root) {
+          const selected = selectionsByExclusiveCategory.get(root) ?? new Set<string>();
+
+          selected.add(`${fullCategory.id}/${packId}`);
+          selectionsByExclusiveCategory.set(root, selected);
+        }
       }
     }
 
@@ -104,12 +113,20 @@ const convertToCategories = async (
   }
 
   const requestedPacks = createPackDto.categories.reduce((total, category) => total + category.packs.length, 0);
+  const conflictingCategories = Array.from(selectionsByExclusiveCategory)
+    .filter(([, packs]) => packs.size > 1)
+    .map(([category]) => category.name ?? category.id);
+  const selectedPaths = new Set(categories.flatMap(category => category.packs.map(pack => `${category.id}/${pack.id}`)));
+  const incompatiblePairs = findPackConflicts(getPackConflictRules(categories, packsJSON.combinations), selectedPaths)
+    .map(({ packs: [a, b] }) => `${a.name} and ${b.name}`);
 
-  if (requestedPacks === 0 || unknownCategories.length > 0 || unknownPacks.length > 0 || disabledPacks.length > 0) {
+  if (requestedPacks === 0 || unknownCategories.length || unknownPacks.length || disabledPacks.length || conflictingCategories.length || incompatiblePairs.length) {
     throw new InvalidSelectionError({
       unknownCategories,
       unknownPacks,
       disabledPacks,
+      conflictingCategories,
+      incompatiblePairs,
       empty: requestedPacks === 0,
     });
   }

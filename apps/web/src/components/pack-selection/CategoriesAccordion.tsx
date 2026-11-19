@@ -1,7 +1,9 @@
-import { useCategorySelection, usePackSelectionActions } from '@/contexts';
-import { Category, Pack, SEVERITY_COLOR_MAP } from '@/models';
-import { Accordion, Box, Grid, Image, Text, useAccordionItemContext, VStack } from '@chakra-ui/react';
+import { useCategorySelection, usePackConflicts, usePackSelectionActions } from '@/contexts';
+import { Category, Pack } from '@/models';
+import { Button } from '@/theming/components';
+import { Accordion, Box, Flex, Grid, Image, Text, useAccordionItemContext, useSlotRecipe, VStack } from '@chakra-ui/react';
 import { JSX, ReactNode, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
 import {
   buildCategoryTree,
   CategoryTreeNode,
@@ -35,18 +37,7 @@ function CategoryNodeAccordion({ node, defaultOpenFirst }: CategoryNodeProps): J
   );
 }
 
-/**
- * Renders its children only once the section has been expanded at least once.
- *
- * Chakra keeps collapsed `Accordion.ItemContent` mounted, so all 520 packs across 28
- * categories were server-rendered for a page that shows one category. Gating on
- * `expanded` cuts the served HTML and the DOM to the open section; the largest
- * category is 58 packs, so rendering on expand is not perceptible.
- *
- * The subtree stays mounted after the first expand, so collapsing and re-opening is
- * instant. `useState(expanded)` seeds from the same value on the server and on the
- * first client render, so hydration matches.
- */
+/** Defers each category until its first expansion, then retains its mounted cards. */
 function ExpandedOnce({ children }: { children: ReactNode }): ReactNode {
   const { expanded } = useAccordionItemContext();
   const [hasExpanded, setHasExpanded] = useState(expanded);
@@ -60,50 +51,46 @@ function ExpandedOnce({ children }: { children: ReactNode }): ReactNode {
   return hasExpanded ? children : null;
 }
 
-interface ToggleAllButtonProps {
-  categoryId: string;
+function CategoryIndicator(): JSX.Element {
+  const { expanded } = useAccordionItemContext();
+
+  return (
+    <Accordion.ItemIndicator as={'span'} color={'home.muted'}>
+      {expanded ? <Minus size={18} /> : <Plus size={18} />}
+    </Accordion.ItemIndicator>
+  );
 }
 
-function ToggleAllButton({ categoryId }: ToggleAllButtonProps): JSX.Element | null {
-  const item = useAccordionItemContext();
+interface PickAllButtonProps {
+  category: Category;
+}
+
+function PickAllButton({ category }: PickAllButtonProps): JSX.Element | null {
+  const { expanded } = useAccordionItemContext();
+  const selectedIds = useCategorySelection(category.id);
   const { toggleAll } = usePackSelectionActions();
+  const recipe = useSlotRecipe({ key: 'catalog' });
+  const styles = recipe();
+  const availablePacks = category.packs.filter(pack => !pack.disabled);
+  const allSelected = availablePacks.length > 0 && availablePacks.every(pack => selectedIds?.has(pack.id));
 
-  const handleToggleAll = (e: React.MouseEvent): void => {
-    e.stopPropagation();
-    toggleAll(categoryId);
-  };
-
-  if (!item.expanded) {
+  if (!expanded) {
     return null;
   }
 
   return (
-    <Box
-      position={'absolute'}
-      top={'50%'}
-      right={4}
-      transform={'translateY(-50%)'}
-      display={'flex'}
-      alignItems={'center'}
-      gap={2}
-      cursor={'pointer'}
-      onClick={handleToggleAll}
+    <Button
+      css={styles.categoryControls}
+      type={'button'}
+      variant={'ghost'}
+      size={'sm'}
+      aria-pressed={allSelected}
+      disabled={availablePacks.length === 0}
+      onClick={() => toggleAll(category.id)}
     >
-      <Text
-        color={'white'}
-        fontWeight={'medium'}
-        fontSize={'sm'}
-      >
-        {'Pick All'}
-      </Text>
-
-      <Image
-        src={'/assets/images/pickle.png'}
-        alt={'Toggle all'}
-        boxSize={6}
-      />
-    </Box>
-
+      {'Pick All'}
+      <Image src={'/assets/images/pickle.png'} alt={''} boxSize={'6'} objectFit={'contain'} imageRendering={'pixelated'} />
+    </Button>
   );
 }
 
@@ -113,25 +100,15 @@ interface PackGridProps {
   eager?: boolean;
 }
 
-/**
- * The only subscriber to the selection state in the accordion. It re-renders on every
- * toggle, but it does no styling of its own, and the memoised cards below it skip the
- * re-render unless their own `selected` changed.
- */
+/** Reads selection per category; memoized cards update only when their own state changes. */
 function PackGrid({ categoryId, packs, eager }: PackGridProps): JSX.Element {
   const selectedIds = useCategorySelection(categoryId);
+  const { warningsByPack } = usePackConflicts();
 
   return (
     <Grid
-      templateColumns={{
-        base: 'repeat(1, 1fr)',
-        sm: 'repeat(2, 1fr)',
-        md: 'repeat(3, 1fr)',
-        lg: 'repeat(4, 1fr)',
-        xl: 'repeat(6, 1fr)',
-      }}
-      gap={2}
-      pb={'4'}
+      templateColumns={'repeat(auto-fill, minmax(min(100%, 140px), 1fr))'}
+      gap={'3'}
     >
       {packs.map(pack => (
         <PackItem
@@ -139,6 +116,7 @@ function PackGrid({ categoryId, packs, eager }: PackGridProps): JSX.Element {
           pack={pack}
           categoryId={categoryId}
           selected={selectedIds?.has(pack.id) ?? false}
+          conflictsWith={warningsByPack.get(`${categoryId}/${pack.id}`)}
           eager={eager}
         />
       ))}
@@ -147,6 +125,7 @@ function PackGrid({ categoryId, packs, eager }: PackGridProps): JSX.Element {
 }
 
 function CategoryNodeItem({ node, eager }: CategoryNodeProps): JSX.Element {
+  const { isCategoryExclusive } = usePackSelectionActions();
   const children = Array.from(node.children.values());
   const hasPacks = node.category && node.category.packs.length > 0;
   const hasChildren = children.length > 0;
@@ -154,23 +133,25 @@ function CategoryNodeItem({ node, eager }: CategoryNodeProps): JSX.Element {
 
   return (
     <Accordion.Item value={node.fullPath}>
-      <Box position={'relative'}>
-        <Accordion.ItemTrigger>
-          <Text fontSize={'2xl'} py={'2'}>
-            {node.name}
-          </Text>
-        </Accordion.ItemTrigger>
-
-        {hasPacks && node.category && <ToggleAllButton categoryId={node.category.id} />}
-      </Box>
+      <Flex align={'center'}>
+        <Box as={'h2'} flex={'1'} minW={0}>
+          <Accordion.ItemTrigger>
+            <Text as={'span'} fontSize={{ base: 'md', md: 'lg' }} flex={'1'} textAlign={'left'}>
+              {node.name}
+            </Text>
+            <CategoryIndicator />
+          </Accordion.ItemTrigger>
+        </Box>
+        {hasPacks && node.category && !isCategoryExclusive(node.category.id) && <PickAllButton category={node.category} />}
+      </Flex>
 
       <Accordion.ItemContent>
-        <Accordion.ItemBody pl={4}>
+        <Accordion.ItemBody>
           <ExpandedOnce>
             <VStack align={'stretch'} gap={'4'}>
               {hasMessage && (
-                <Box p={3} borderRadius={'xl'} bg={SEVERITY_COLOR_MAP[node.category!.message!.severity]}>
-                  <Text color={'white'} fontWeight={'medium'} dangerouslySetInnerHTML={{ __html: node.category!.message!.text }}>
+                <Box p={3} borderRadius={'xl'} bg={`status.${node.category!.message!.severity}`}>
+                  <Text color={'fg'} fontWeight={'medium'} dangerouslySetInnerHTML={{ __html: node.category!.message!.text }}>
                   </Text>
                 </Box>
               )}
@@ -195,9 +176,5 @@ function CategoryNodeItem({ node, eager }: CategoryNodeProps): JSX.Element {
 export function CategoriesAccordion({ categories }: CategoriesAccordionProps): JSX.Element {
   const rootNode = buildCategoryTree(categories);
 
-  return (
-    <Box pt={'4'} px={'4'} bg={'gray.700'} borderRadius={'2xl'}>
-      <CategoryNodeAccordion node={rootNode} defaultOpenFirst={true} />
-    </Box>
-  );
+  return <CategoryNodeAccordion node={rootNode} defaultOpenFirst={true} />;
 }

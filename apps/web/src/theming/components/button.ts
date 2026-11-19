@@ -1,4 +1,4 @@
-import { chakra, defineRecipe } from '@chakra-ui/react';
+import { createRecipeContext, defineRecipe, type HTMLChakraProps, type RecipeVariantProps } from '@chakra-ui/react';
 
 export const buttonRecipe = defineRecipe({
   base: {
@@ -8,7 +8,8 @@ export const buttonRecipe = defineRecipe({
     fontWeight: 'medium',
     borderRadius: 'md',
     cursor: 'pointer',
-    transition: 'all 0.2s',
+    transitionProperty: 'all',
+    transitionDuration: 'moderate',
     outline: 'none',
     _disabled: {
       opacity: 0.5,
@@ -22,7 +23,7 @@ export const buttonRecipe = defineRecipe({
     variant: {
       solid: {
         bg: 'primary.500',
-        color: 'white',
+        color: 'fg',
         _hover: {
           bg: 'primary.600',
           _disabled: {
@@ -40,7 +41,7 @@ export const buttonRecipe = defineRecipe({
         color: 'primary.400',
         _hover: {
           bg: 'primary.500',
-          color: 'white',
+          color: 'fg',
           borderColor: 'primary.500',
           _disabled: {
             bg: 'transparent',
@@ -55,7 +56,7 @@ export const buttonRecipe = defineRecipe({
       },
       ghost: {
         bg: 'transparent',
-        color: 'white',
+        color: 'fg',
         _hover: {
           bg: 'gray.800',
           _disabled: {
@@ -94,4 +95,6 @@ export const buttonRecipe = defineRecipe({
   },
 });
 
-export const Button = chakra('button', buttonRecipe);
+const { withContext } = createRecipeContext({ key: 'button' });
+
+export const Button = withContext<HTMLButtonElement, HTMLChakraProps<'button', RecipeVariantProps<typeof buttonRecipe>>>('button');

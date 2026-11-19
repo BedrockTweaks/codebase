@@ -18,11 +18,11 @@ function Privacy(): JSX.Element {
   return (
     <Container py={'28'} px={{ base: '4', md: '8' }}>
       <VStack gap={'8'} align={'stretch'}>
-        <Heading as={'h1'} fontSize={{ base: '3xl', md: '4xl' }} color={'white'}>
+        <Heading as={'h1'} fontSize={{ base: '3xl', md: '4xl' }} color={'fg'}>
           {'Privacy Policy'}
         </Heading>
 
-        <Box bg={'black'} p={{ base: '6', md: '8' }} borderRadius={'2xl'} color={'white'}>
+        <Box bg={'bg'} p={{ base: '6', md: '8' }} borderRadius={'2xl'} color={'fg'}>
           <VStack gap={'6'} align={'stretch'}>
             <Box>
               <Heading as={'h3'} fontSize={{ base: 'xl', md: '2xl' }} mb={'3'}>

@@ -5,6 +5,10 @@ export interface SelectionIssues {
   unknownPacks: string[];
   /** `categoryId/packId` references that packs.json marks as disabled. */
   disabledPacks: string[];
+  /** Mutually exclusive category roots with more than one requested pack in their subtree. */
+  conflictingCategories: string[];
+  /** Names of selected packs that cannot be assembled together. */
+  incompatiblePairs: string[];
   /** The request asked for no packs at all. */
   empty: boolean;
 }
@@ -28,11 +32,25 @@ const buildMessage = (issues: SelectionIssues): string => {
     parts.push(`disabled packs: ${issues.disabledPacks.join(', ')}`);
   }
 
-  return `Your selection is out of date (${parts.join('; ')}). Refresh the page and try again.`;
+  const messages: string[] = [];
+
+  if (parts.length) {
+    messages.push(`Your selection is out of date (${parts.join('; ')}). Refresh the page and try again.`);
+  }
+
+  if (issues.conflictingCategories.length) {
+    messages.push(`Choose at most one pack in each of these categories and their subcategories: ${issues.conflictingCategories.join(', ')}.`);
+  }
+
+  if (issues.incompatiblePairs.length) {
+    messages.push(`These packs cannot be used together: ${issues.incompatiblePairs.join('; ')}. Remove one pack from each pair.`);
+  }
+
+  return messages.join(' ');
 };
 
 /**
- * Raised when a selection references packs that packs.json does not offer.
+ * Raised when a selection contains unavailable packs or violates catalog rules.
  *
  * Assembling anyway would quietly ship a pack missing what the user picked, and
  * cache that result, so every one of these is reported instead of dropped.

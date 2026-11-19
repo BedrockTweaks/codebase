@@ -3,7 +3,17 @@ import {
   defaultConfig,
   defineConfig,
 } from '@chakra-ui/react';
-import { accordionSlotRecipe } from './components';
+import { accordionSlotRecipe } from './components/accordion';
+import { adSlotRecipe } from './components/ad-slot';
+import { buttonRecipe } from './components/button';
+import { catalogSlotRecipe } from './components/catalog';
+import { dialogSlotRecipe } from './components/dialog';
+import { homeSlotRecipe } from './components/home';
+import { inputRecipe } from './components/input';
+import { linkRecipe } from './components/link';
+import { packCardRecipe } from './components/pack-card';
+import { toastSlotRecipe } from './components/toast';
+import { semanticTokens } from './semantic-tokens';
 
 const config = defineConfig({
   theme: {
@@ -54,14 +64,47 @@ const config = defineConfig({
         heading: { value: 'Urbanist, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"' },
         mono: { value: '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace' },
       },
+      gradients: {
+        bedrockFade: {
+          value: 'linear-gradient(180deg, color-mix(in srgb, {colors.home.canvas} 35%, transparent) 0px, color-mix(in srgb, {colors.home.canvas} 75%, transparent) 280px, {colors.home.canvas} 700px)',
+        },
+        homeShowcase: {
+          value: 'radial-gradient(ellipse at 50% 50%, {colors.primary.900} 0%, transparent 72%)',
+        },
+        homeCommunity: {
+          value: 'linear-gradient(115deg, {colors.primary.900}, {colors.home.surface} 65%)',
+        },
+        errorBorder: {
+          value: 'linear-gradient(180deg, color-mix(in srgb, {colors.primary.500} 60%, transparent) 10%, transparent 30%)',
+        },
+      },
+    },
+    semanticTokens,
+    recipes: {
+      button: buttonRecipe,
+      input: inputRecipe,
+      link: linkRecipe,
+      packCard: packCardRecipe,
     },
     slotRecipes: {
       accordion: accordionSlotRecipe,
+      adSlot: adSlotRecipe,
+      catalog: catalogSlotRecipe,
+      dialog: dialogSlotRecipe,
+      home: homeSlotRecipe,
+      toast: toastSlotRecipe,
     },
   },
   globalCss: {
     html: {
       fontSize: '14px',
+    },
+    body: {
+      margin: 0,
+      fontFamily: 'body',
+    },
+    code: {
+      fontFamily: 'mono',
     },
   },
 });

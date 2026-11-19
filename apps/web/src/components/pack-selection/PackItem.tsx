@@ -1,5 +1,6 @@
 import { usePackSelectionActions } from '@/contexts';
-import { Pack, SEVERITY_COLOR_MAP } from '@/models';
+import { Pack } from '@/models';
+import { PackCard } from '@/theming/components';
 import { getApiUrl } from '@/utils/api';
 import { Box, Image, Text, VStack } from '@chakra-ui/react';
 import { JSX, memo } from 'react';
@@ -15,6 +16,7 @@ interface PackItemProps {
   pack: Pack;
   categoryId: string;
   selected: boolean;
+  conflictsWith?: string;
   /** Eager load the icon: only worth it for categories open on first paint. */
   eager?: boolean;
 }
@@ -22,10 +24,10 @@ interface PackItemProps {
 /**
  * Memoised, and takes `selected` as a prop rather than reading it from the selection
  * state: a category renders up to 58 of these, and recomputing the Chakra styles for
- * all of them on every click is what made the interaction slow. Only the card whose
- * `selected` actually flipped re-renders now.
+ * all of them on every click is what made the interaction slow. Cards update when
+ * their selection or conflict warning changes.
  */
-function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps): JSX.Element {
+function PackItemComponent({ pack, categoryId, selected, conflictsWith, eager }: PackItemProps): JSX.Element {
   const { togglePack, section } = usePackSelectionActions();
 
   const handleClick = (): void => {
@@ -48,32 +50,9 @@ function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps)
     // keyboard-operable, and Chakra's polymorphic `as` does not accept `type`.
     // aria-disabled instead of disabled keeps the card discoverable by screen
     // readers, which is the point of the visual "disabled" overlay.
-    <Box
+    <PackCard
       asChild
-      cursor={pack.disabled ? 'not-allowed' : 'pointer'}
-      borderWidth={'3px'}
-      borderRadius={'2xl'}
-      p={3}
-      display={'flex'}
-      flexDirection={'column'}
-      alignItems={'center'}
-      justifyContent={'space-between'}
-      textAlign={'center'}
-      w={'full'}
-      h={'full'}
-      gap={1}
-      transition={'all 0.2s'}
-      bg={pack.disabled ? 'gray.950' : selected ? 'gray.500' : 'gray.850'}
-      borderColor={pack.disabled ? 'gray.950' : selected ? 'gray.850' : 'gray.850'}
-      _hover={{
-        bg: pack.disabled ? 'gray.950' : selected ? 'gray.600' : 'gray.800',
-        borderColor: pack.disabled ? 'gray.950' : selected ? 'gray.850' : 'gray.800',
-      }}
-      _focusVisible={{
-        outline: '2px solid',
-        outlineColor: 'primary.300',
-        outlineOffset: '2px',
-      }}
+      state={pack.disabled ? 'disabled' : selected ? 'selected' : 'idle'}
     >
       <button
         type={'button'}
@@ -83,7 +62,7 @@ function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps)
       >
         {/* A <button> only admits phrasing content, so everything inside is a span;
             they are flex items either way, which blockifies them. */}
-        <VStack as={'span'} gap={1} alignItems={'center'}>
+        <VStack as={'span'} gap={'2'} alignItems={'center'}>
           <Box as={'span'} display={'block'} position={'relative'} boxSize={'90px'}>
             {iconUrl && (
               <Image
@@ -92,6 +71,7 @@ function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps)
                 w={'90px'}
                 h={'90px'}
                 objectFit={'cover'}
+                imageRendering={'pixelated'}
                 loading={eager ? 'eager' : 'lazy'}
               />
             )}
@@ -109,12 +89,12 @@ function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps)
             )}
           </Box>
 
-          <Text as={'span'} fontWeight={'semibold'} opacity={pack.disabled ? 0.7 : 1} color={'white'}>
-            {pack.name}
+          <Text as={'span'} fontWeight={'semibold'} opacity={pack.disabled ? 0.7 : 1} color={'fg'}>
+            {`${pack.name} `}
           </Text>
 
-          <Text as={'span'} fontSize={'sm'} opacity={pack.disabled ? 0.7 : 1} color={'white'}>
-            {pack.description}
+          <Text as={'span'} fontSize={'sm'} opacity={pack.disabled ? 0.7 : 1} color={'home.muted'} lineHeight={'short'}>
+            {`${pack.description} `}
           </Text>
 
           {pack.message && (
@@ -122,9 +102,15 @@ function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps)
               as={'span'}
               fontSize={'xs'}
               opacity={pack.disabled ? 0.7 : 1}
-              color={SEVERITY_COLOR_MAP[pack.message.severity]}
+              color={`status.${pack.message.severity}`}
               dangerouslySetInnerHTML={{ __html: pack.message.text }}
             />
+          )}
+
+          {conflictsWith && (
+            <Text as={'span'} color={'status.warn'} fontSize={'xs'} lineClamp={2}>
+              {`Conflicts with ${conflictsWith}`}
+            </Text>
           )}
         </VStack>
 
@@ -132,12 +118,12 @@ function PackItemComponent({ pack, categoryId, selected, eager }: PackItemProps)
           as={'span'}
           fontSize={'xs'}
           opacity={pack.disabled ? 0.7 : 1}
-          color={'white'}
+          color={'home.muted'}
         >
           {pack.version}
         </Text>
       </button>
-    </Box>
+    </PackCard>
   );
 }
 

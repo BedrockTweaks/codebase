@@ -1,8 +1,9 @@
 import { AdSense } from '@bt/adsense';
-import { SectionPageFooter, SectionPageLayout } from '@/components/pack-selection';
+import { AdSlotPlaceholder } from '@/components/AdSlotPlaceholder';
+import { SectionPageFooter, SectionPageLayout, SectionPageShell } from '@/components/pack-selection';
 import { ADSENSE_CONFIG } from '@/config/adsense';
 import { craftingTweaksQueryOptions, useCraftingTweaks, useDownloadCraftingTweaks } from '@/hooks/api/useCraftingTweaks';
-import { Container, Heading } from '@chakra-ui/react';
+import { Box } from '@chakra-ui/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { JSX } from 'react';
 
@@ -23,32 +24,22 @@ function CraftingTweaks(): JSX.Element {
   const downloadMutation = useDownloadCraftingTweaks();
 
   return (
-    <Container py={'28'} px={{ base: '4', md: '8' }}>
-      <Heading
-        as={'h1'}
-        size={'4xl'}
-        fontWeight={'semibold'}
-        textAlign={'center'}
-        mb={8}
-        color={'white'}
-      >
-        {'Crafting Tweaks'}
-      </Heading>
-      <AdSense
-        slot={ADSENSE_CONFIG.slots.craftingTweaksTop}
-        responsive={true}
-        style={{ display: 'block', marginBottom: '2rem' }}
-      />
+    <SectionPageShell title={'Crafting Tweaks'}>
+      <Box mb={'8'}>
+        <AdSlotPlaceholder placement={'craftingTweaksTop'} format={'responsive'}>
+          <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksTop} responsive={true} />
+        </AdSlotPlaceholder>
+      </Box>
       <SectionPageLayout
         data={data}
         downloadMutation={downloadMutation}
       />
-      <AdSense
-        slot={ADSENSE_CONFIG.slots.craftingTweaksBottom}
-        responsive={true}
-        style={{ display: 'block', marginTop: '2rem' }}
-      />
+      <Box mt={'8'}>
+        <AdSlotPlaceholder placement={'craftingTweaksBottom'} format={'responsive'}>
+          <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksBottom} responsive={true} />
+        </AdSlotPlaceholder>
+      </Box>
       <SectionPageFooter />
-    </Container>
+    </SectionPageShell>
   );
 }

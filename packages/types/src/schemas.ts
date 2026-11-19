@@ -31,6 +31,7 @@ export const packSchema = z.object({
 export const categorySchema = z.object({
   id: z.string(),
   name: z.string().optional(),
+  mutuallyExclusive: z.boolean().optional(),
   packs: z.array(packSchema),
   message: messageSchema.optional(),
 });
@@ -38,6 +39,7 @@ export const categorySchema = z.object({
 export const combinationSchema = z.object({
   id: z.string(),
   combines: z.array(z.string()),
+  resolvesIncompatibilities: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 
 export const deepMergeFileSchema = z.object({
@@ -62,6 +64,28 @@ export const createPackSchema = z.object({
   name: z.string().min(1),
   categories: z.array(categorySelectionSchema),
 });
+
+export const sharedPackSchema = createPackSchema.extend({
+  section: sectionSchema,
+});
+
+export const bedrockTweaksManifestSchema = z.object({
+  header: z.object({ name: z.string().min(1) }),
+  modules: z.array(z.object({ type: z.string() })),
+  metadata: z.object({
+    generated_with: z.object({ bedrock_tweaks: z.array(z.string()).min(1) }),
+    selected_packs: z.record(z.string(), z.array(z.string())),
+  }),
+});
+
+export const shareCodePrefix = {
+  resource_packs: 'r',
+  addons: 'a',
+  crafting_tweaks: 'c',
+} as const satisfies Record<z.infer<typeof sectionSchema>, string>;
+
+export const shareCodeSchema = z.string().regex(/^[acr][0-9a-hjkmnp-tv-z]{8}$/);
+export const shareCodeResponseSchema = z.object({ code: shareCodeSchema });
 
 export const generatedPackResponseSchema = z.object({
   downloadUrl: z.string().url(),

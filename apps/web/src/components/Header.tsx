@@ -1,4 +1,4 @@
-import { AbsoluteCenter, Box, Flex, Image, Text } from '@chakra-ui/react';
+import { Box, Flex, Grid, Image, Text } from '@chakra-ui/react';
 import { Link } from '@/theming/components';
 import { JSX } from 'react';
 
@@ -13,46 +13,48 @@ export default function Header(): JSX.Element {
       top={'0'}
       width={'full'}
       px={{ base: '2', sm: '8' }}
-      bg={'black'}
+      bg={'bg'}
     >
-      <Flex align={'center'} justifyContent={'space-between'} height={'full'} gap={{ base: '2', sm: '4' }} position={'relative'}>
+      <Grid
+        alignItems={'center'}
+        templateColumns={{ base: 'auto minmax(0, 1fr) auto', md: 'minmax(0, 1fr) auto minmax(0, 1fr)' }}
+        columnGap={{ base: '2', md: 0 }}
+        height={'full'}
+      >
         {/* Logo */}
-        <Box display={'flex'} justifyContent={'center'} zIndex={'1'} w={{ base: 'auto', md: '20%' }}>
-          <a href={'https://drav.dev'} style={{ display: 'flex' }}>
-            <Image
-              src={'/assets/images/drav_dev-white.svg'}
-              alt={'drav_dev'}
-              height={'10'}
-              hideBelow={'md'}
-            />
-            <Image
-              src={'/assets/images/drav-white.svg'}
-              alt={'drav_dev'}
-              height={'10'}
-              hideFrom={'md'}
-            />
-          </a>
-        </Box>
+        <Link to={'/'} unstyled aria-label={'Bedrock Tweaks home'} display={'flex'} alignItems={'center'} justifySelf={'start'}>
+          <Image
+            src={'/logo512.png'}
+            alt={'Bedrock Tweaks'}
+            h={{ base: '12', md: '16' }}
+            w={'auto'}
+          />
+        </Link>
 
-        {/* Title */}
-        <AbsoluteCenter axis={'horizontal'}>
-          <Text
-            fontSize={{ base: '3xl', md: '4xl' }}
-            fontWeight={'semibold'}
-            color={'white'}
+        <Box
+          containerType={{ base: 'inline-size', md: 'normal' }}
+          fontSize={{ base: 'lg', md: '3xl', lg: '4xl' }}
+          fontWeight={'semibold'}
+          whiteSpace={'nowrap'}
+        >
+          <Link
+            to={'/'}
+            unstyled
+            color={'fg'}
+            display={{ base: 'none', md: 'block' }}
+            css={{ '@container (min-width: 8em)': { display: 'block' } }}
           >
-            <Link to={'/'} variant={'nav'} _hover={{ textDecoration: 'none' }}>
-              {'Bedrock Tweaks'}
-            </Link>
-          </Text>
-        </AbsoluteCenter>
+            {'Bedrock Tweaks'}
+          </Link>
+        </Box>
 
         {/* Navigation */}
         <Flex
           gap={{ base: '4', md: '8' }}
           align={'center'}
-          color={'white'}
-          zIndex={'1'}
+          color={'fg'}
+          justifySelf={'end'}
+          whiteSpace={'nowrap'}
         >
           <Link to={'/resource-packs'} variant={'nav'}>
             <Text hideBelow={'lg'}>{'Resource Packs'}</Text>
@@ -66,7 +68,7 @@ export default function Header(): JSX.Element {
             <Text hideFrom={'lg'}>{'CT\'s'}</Text>
           </Link>
         </Flex>
-      </Flex>
+      </Grid>
     </Box>
   );
 }

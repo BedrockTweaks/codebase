@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig([
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/dist-app/**', '**/.turbo/**', '**/.wrangler/**', "**/.tanstack/**", '**/.output/**', '**/.nitro/**'],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/dist-app/**', '**/.turbo/**', '**/.wrangler/**', '**/.tanstack/**', '**/.output/**', '**/.nitro/**'],
   },
 
   // Stylistic configuration factory (only for JS/TS files)
@@ -49,8 +49,8 @@ export default defineConfig([
     ],
     languageOptions: {
       parser: tseslint.parser,
-      ecmaVersion: "latest",
-      sourceType: "module",
+      ecmaVersion: 'latest',
+      sourceType: 'module',
       parserOptions: {
         projectService: true,
       },
@@ -59,8 +59,8 @@ export default defineConfig([
       // TypeScript
       '@typescript-eslint/no-unsafe-function-type': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
-      "@typescript-eslint/no-empty-object-type": ["error", {
-        "allowInterfaces": 'always',
+      '@typescript-eslint/no-empty-object-type': ['error', {
+        allowInterfaces: 'always',
       }],
       '@typescript-eslint/no-inferrable-types': 'off',
       '@typescript-eslint/explicit-function-return-type': 'warn',
@@ -83,7 +83,7 @@ export default defineConfig([
         },
       ],
       // @stylistic
-      '@stylistic/jsx-curly-brace-presence': ["warn", "always"],
+      '@stylistic/jsx-curly-brace-presence': ['warn', 'always'],
       // eslint
       'arrow-body-style': ['error', 'as-needed'],
       'curly': 'warn',

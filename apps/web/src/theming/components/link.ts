@@ -1,16 +1,39 @@
-import { chakra, defineRecipe } from '@chakra-ui/react';
+import { createRecipeContext, defineRecipe, type HTMLChakraProps, type RecipeVariantProps, type UnstyledProp } from '@chakra-ui/react';
 import { Link as RouterLink } from '@tanstack/react-router';
 
 export const linkRecipe = defineRecipe({
   base: {
     textDecoration: 'none',
     cursor: 'pointer',
-    transition: 'all 0.2s',
+    transitionProperty: 'all',
+    transitionDuration: 'moderate',
   },
   variants: {
     variant: {
+      action: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '3',
+        minH: '14',
+        px: '6',
+        borderRadius: 'lg',
+        bg: 'primary.solid',
+        color: 'primary.contrast',
+        fontWeight: 'semibold',
+        _hover: { bg: 'primary.600', textDecoration: 'none' },
+        _active: {
+          bg: 'primary.700',
+          transform: 'translateY(1px) scale(0.97)',
+          transitionDuration: 'faster',
+        },
+        _motionReduce: {
+          transitionDuration: '0ms',
+          _active: { transform: 'none' },
+        },
+      },
       nav: {
-        color: 'white',
+        color: 'fg',
         _hover: {
           textDecoration: 'underline',
         },
@@ -22,7 +45,7 @@ export const linkRecipe = defineRecipe({
         },
       },
       underline: {
-        color: 'white',
+        color: 'fg',
         textDecoration: 'underline',
       },
     },
@@ -32,4 +55,6 @@ export const linkRecipe = defineRecipe({
   },
 });
 
-export const Link = chakra(RouterLink, linkRecipe);
+const { withContext } = createRecipeContext({ key: 'link' });
+
+export const Link = withContext<HTMLAnchorElement, HTMLChakraProps<typeof RouterLink, RecipeVariantProps<typeof linkRecipe>> & UnstyledProp>(RouterLink);

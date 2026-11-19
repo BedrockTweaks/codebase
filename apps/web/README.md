@@ -37,7 +37,7 @@ The app runs on [http://localhost:3000](http://localhost:3000).
 
 The theme is configured in `src/theming/index.ts` using Chakra UI v3's `createSystem()` API.
 
-After modifying theme tokens, regenerate types:
+Theme typings are generated automatically after installation. After modifying theme tokens or recipes, regenerate types:
 
 ```bash
 pnpm typegen

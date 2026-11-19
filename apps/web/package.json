@@ -9,7 +9,8 @@
     "lint": "eslint",
     "preview": "vite preview",
     "test": "vitest run",
-    "typegen": "chakra typegen ./src/theming/index.ts"
+    "typegen": "chakra typegen ./src/theming/index.ts",
+    "postinstall": "pnpm run typegen"
   },
   "dependencies": {
     "@bt/adsense": "workspace:*",
@@ -26,6 +27,7 @@
     "@tanstack/react-router-ssr-query": "^1.167.2",
     "@tanstack/react-start": "^1.168.52",
     "@tanstack/router-plugin": "^1.168.37",
+    "@zip.js/zip.js": "^2.25.0",
     "cross-env": "^10.1.0",
     "dotenv-cli": "^11.0.0",
     "lucide-react": "^1.44.0",

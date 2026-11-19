@@ -18,11 +18,11 @@ function Terms(): JSX.Element {
   return (
     <Container py={'28'} px={{ base: '4', md: '8' }}>
       <VStack gap={'8'} align={'stretch'}>
-        <Heading as={'h1'} fontSize={{ base: '3xl', md: '4xl' }} color={'white'}>
+        <Heading as={'h1'} fontSize={{ base: '3xl', md: '4xl' }} color={'fg'}>
           {'Terms and Conditions'}
         </Heading>
 
-        <Box bg={'black'} p={{ base: '6', md: '8' }} borderRadius={'2xl'} color={'white'}>
+        <Box bg={'bg'} p={{ base: '6', md: '8' }} borderRadius={'2xl'} color={'fg'}>
           <VStack gap={'6'} align={'stretch'}>
             <Box>
               <Heading as={'h3'} fontSize={{ base: 'xl', md: '2xl' }} mb={'3'}>
@@ -105,13 +105,13 @@ function Terms(): JSX.Element {
                 <Text>
                   {'You must create a credits.txt within your project that includes the below text.'}
                 </Text>
-                <Box bg={'white'} color={'gray.900'} p={'4'} borderRadius={'lg'} fontFamily={'monospace'}>
+                <Box bg={'bg.inverted'} color={'fg.inverted'} p={'4'} borderRadius={'lg'} fontFamily={'mono'}>
                   <Text>{'Credits:'}</Text>
                   <Text>{'Vanilla Tweaks: https://vanillatweaks.net/'}</Text>
                   <Text>{'Bedrock Tweaks: https://bedrocktweaks.net/'}</Text>
                 </Box>
                 <Text>
-                  {'Bedrock Tweaks is not affiliated or made by Vanilla Tweaks. This is a fan made learning project developed by DrAv0011.'}
+                  {'Bedrock Tweaks is not affiliated or made by Vanilla Tweaks.'}
                 </Text>
               </VStack>
             </Box>

@@ -181,8 +181,10 @@ jobs:
           envkey_METADATA_AUTHORS: ${{ vars.API_METADATA_AUTHORS }}
           envkey_CACHE_DIR: ${{ vars.API_CACHE_DIR }}
           envkey_DOWNLOADS_DIR: ${{ vars.API_DOWNLOADS_DIR }}
+          envkey_SHARES_DIR: ${{ vars.API_SHARES_DIR }}
           envkey_CACHE_MAX_BYTES: ${{ vars.API_CACHE_MAX_BYTES }}
           envkey_DOWNLOADS_MAX_BYTES: ${{ vars.API_DOWNLOADS_MAX_BYTES }}
+          envkey_SHARES_MAX_BYTES: ${{ vars.API_SHARES_MAX_BYTES }}
           directory: '.'
           file_name: 'bedrock_tweaks_api_${{ github.run_id }}_${{ github.run_attempt }}.env'
           fail_on_empty: false
@@ -210,6 +212,7 @@ jobs:
             DEPLOY_DIR="${{ vars.API_DEPLOY_DIR }}"
             CACHE_DIR="${{ vars.API_CACHE_DIR }}"
             DOWNLOADS_DIR="${{ vars.API_DOWNLOADS_DIR }}"
+            SHARES_DIR="${{ vars.API_SHARES_DIR }}"
 
             # Safety guard: ensure DEPLOY_DIR is not empty and is under /opt/bedrock_tweaks
             if [ -z "$DEPLOY_DIR" ] || [ "${DEPLOY_DIR#/opt/bedrock_tweaks}" = "$DEPLOY_DIR" ]; then
@@ -229,6 +232,9 @@ jobs:
             # Ensure cache/download directories exist and are writable by the service user
             mkdir -p "$CACHE_DIR" "$DOWNLOADS_DIR"
             chown -R bedrock_tweaks:bedrock_tweaks "$CACHE_DIR" "$DOWNLOADS_DIR"
+            if [ -n "$SHARES_DIR" ]; then
+              install -d -m 0750 -o bedrock_tweaks -g bedrock_tweaks "$SHARES_DIR"
+            fi
 
       - name: Restart API service
         uses: appleboy/ssh-action@v1.2.2

@@ -1,5 +1,5 @@
 import type { DownloadRequest, SectionResponse } from '@/models';
-import type { GeneratedPackResponse } from '@bt/types';
+import { shareCodeResponseSchema, sharedPackSchema, type GeneratedPackResponse, type SharedPack } from '@bt/types';
 
 export function getApiUrl(publicOnly: boolean = false): string {
   if (!publicOnly && typeof window === 'undefined') {
@@ -51,6 +51,42 @@ export async function downloadPacks(
   }
 
   return response.json();
+}
+
+export async function createShare(selection: SharedPack): Promise<string> {
+  const response = await fetch(`${getApiUrl()}/api/shares`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(selection),
+  });
+
+  if (response.status === 413) {
+    throw new Error('This selection is too large to share.');
+  }
+
+  if (response.status === 507) {
+    throw new Error('Share storage is full.');
+  }
+
+  if (!response.ok) {
+    throw new Error('Could not save this share. Please try again.');
+  }
+
+  return shareCodeResponseSchema.parse(await response.json()).code;
+}
+
+export async function fetchSharedPack(code: string, signal?: AbortSignal): Promise<SharedPack> {
+  const response = await fetch(`${getApiUrl()}/api/shares/${code}`, { signal });
+
+  if (response.status === 404) {
+    throw new Error('This share link could not be found.');
+  }
+
+  if (!response.ok) {
+    throw new Error('Could not load this share. Please try again.');
+  }
+
+  return sharedPackSchema.parse(await response.json());
 }
 
 interface VersionResponse {

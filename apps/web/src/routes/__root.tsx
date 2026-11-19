@@ -4,6 +4,7 @@ import { Toaster } from '@/components/Toaster';
 import { ADSENSE_CONFIG } from '@/config/adsense';
 import { ANALYTICS_CONFIG } from '@/config/analytics';
 import { usePageViewTracking } from '@/hooks/usePageViewTracking';
+import { PackImportProvider } from '@/contexts/PackImportContext';
 import { system } from '@/theming';
 import { Box, ChakraProvider, Flex } from '@chakra-ui/react';
 import { TanStackDevtools } from '@tanstack/react-devtools';
@@ -13,6 +14,7 @@ import {
   HeadContent,
   Scripts,
   createRootRouteWithContext,
+  useRouterState,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { JSX } from 'react';
@@ -121,6 +123,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 function RootDocument({ children }: { children: React.ReactNode }): JSX.Element {
   useGoogleAnalytics(ANALYTICS_CONFIG.measurementId);
   usePageViewTracking();
+  const isHomePage = useRouterState({ select: state => state.location.pathname === '/' });
 
   return (
     <html lang={'en'}>
@@ -130,7 +133,7 @@ function RootDocument({ children }: { children: React.ReactNode }): JSX.Element 
       <body>
         <ChakraProvider value={system}>
           <AdSenseProvider clientId={ADSENSE_CONFIG.clientId}>
-            <AdSenseAutoAds />
+            {!isHomePage && <AdSenseAutoAds />}
             {/* The background is its own fixed layer rather than a background-attachment:
                 fixed on the scrolling element. Both pin the image to the viewport, but
                 fixed attachment repaints it on every scroll frame, while a fixed element
@@ -150,10 +153,11 @@ function RootDocument({ children }: { children: React.ReactNode }): JSX.Element 
               minH={'100vh'}
               position={'relative'}
               zIndex={1}
+              bgImage={'bedrockFade'}
             >
               <Header />
               <Box flex={1}>
-                {children}
+                <PackImportProvider>{children}</PackImportProvider>
               </Box>
               <Footer />
               <Toaster />

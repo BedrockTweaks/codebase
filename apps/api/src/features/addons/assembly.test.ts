@@ -42,6 +42,7 @@ describe('addons assembly', () => {
 
     config = {
       storageUrl,
+      sharesDir: join(storageUrl, 'shares'),
       production: false,
       nodePort: 8000,
       metadataAuthors: 'BedrockTweaks',

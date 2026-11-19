@@ -1,4 +1,4 @@
-import { chakra, defineRecipe } from '@chakra-ui/react';
+import { createRecipeContext, defineRecipe, type HTMLChakraProps, type RecipeVariantProps } from '@chakra-ui/react';
 
 export const inputRecipe = defineRecipe({
   base: {
@@ -6,7 +6,8 @@ export const inputRecipe = defineRecipe({
     outline: 'none',
     position: 'relative',
     appearance: 'none',
-    transition: 'all 0.2s',
+    transitionProperty: 'all',
+    transitionDuration: 'moderate',
     borderRadius: 'md',
     _disabled: {
       opacity: 0.5,
@@ -23,7 +24,7 @@ export const inputRecipe = defineRecipe({
         bg: 'gray.900',
         borderWidth: '1px',
         borderColor: 'gray.700',
-        color: 'white',
+        color: 'fg',
         _hover: {
           borderColor: 'gray.600',
           _disabled: {
@@ -38,7 +39,7 @@ export const inputRecipe = defineRecipe({
         bg: 'gray.850',
         borderWidth: '2px',
         borderColor: 'transparent',
-        color: 'white',
+        color: 'fg',
         _hover: {
           bg: 'gray.800',
           _disabled: {
@@ -79,4 +80,6 @@ export const inputRecipe = defineRecipe({
   },
 });
 
-export const Input = chakra('input', inputRecipe);
+const { withContext } = createRecipeContext({ key: 'input' });
+
+export const Input = withContext<HTMLInputElement, HTMLChakraProps<'input', RecipeVariantProps<typeof inputRecipe>>>('input');

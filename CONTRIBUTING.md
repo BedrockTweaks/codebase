@@ -9,6 +9,7 @@ Thank you for your interest in contributing to Bedrock Tweaks! This document pro
 - [Making Changes](#making-changes)
 - [Pull Request Process](#pull-request-process)
 - [Coding Standards](#coding-standards)
+- [Shared Types and Catalog Fields](#shared-types-and-catalog-fields)
 - [Branding Guidelines](#branding-guidelines)
 
 ## Getting Started
@@ -75,7 +76,13 @@ This project uses ESLint for code quality. Key rules:
 - **JSX**: Always use curly braces for attributes
 - **TypeScript**: No `any` types; explicit return types on functions
 
-Run `pnpm lint` before submitting PRs.
+Run `pnpm typecheck` and `pnpm lint` before submitting PRs.
+
+## Shared Types and Catalog Fields
+
+`@bt/types` defines the Zod schemas and TypeScript types used by the API and web app. Update the [schema](packages/types/src/schemas.ts) when a catalog field or request payload changes. See the [shared types reference](packages/types/README.md) for the selection, download, share, and import contracts.
+
+Pack metadata is authored in the Files repo. Its contributor guide explains how to author category exclusivity, pack incompatibilities, and combinations that resolve a conflict. [Files contributor guide](https://github.com/BedrockTweaks/Files/blob/devel/CONTRIBUTING.md#pack-compatibility)
 
 ## Reporting Issues
 

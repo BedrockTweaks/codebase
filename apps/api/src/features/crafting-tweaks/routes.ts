@@ -40,7 +40,7 @@ export const createCraftingTweakRoute = createRoute({
       },
     },
     400: {
-      description: 'The selection references categories or packs that are not available',
+      description: 'The selection references unavailable packs or violates a catalog selection rule',
       content: {
         'application/json': {
           schema: z.object({

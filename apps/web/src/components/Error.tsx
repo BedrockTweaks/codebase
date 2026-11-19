@@ -18,21 +18,21 @@ export function NotFoundPage(): JSX.Element {
         <Box
           w={'full'}
           maxW={'xl'}
-          bg={'linear-gradient(180deg, rgba(99, 0, 0, 0.6) 10%, rgba(99, 0, 0, 0) 30%)'}
+          bgImage={'errorBorder'}
           borderRadius={'3xl'}
           p={'1'}
         >
-          <Box bg={'black'} borderRadius={'3xl'} p={{ base: '6', sm: '8', md: '12' }}>
+          <Box bg={'bg'} borderRadius={'3xl'} p={{ base: '6', sm: '8', md: '12' }}>
             <VStack gap={'6'} align={'center'}>
               <Text fontSize={'4xl'} fontWeight={'bold'} color={'primary.500'}>
                 {'404'}
               </Text>
 
-              <Heading as={'h1'} fontSize={{ base: '2xl', lg: '3xl' }} fontWeight={'bold'} color={'white'} textAlign={'center'}>
+              <Heading as={'h1'} fontSize={{ base: '2xl', lg: '3xl' }} fontWeight={'bold'} color={'fg'} textAlign={'center'}>
                 {'Page Not Found'}
               </Heading>
 
-              <Text fontSize={'lg'} color={'gray.400'} textAlign={'center'} mb={'4'}>
+              <Text fontSize={'lg'} color={'fg.muted'} textAlign={'center'} mb={'4'}>
                 {'The page you\'re looking for doesn\'t exist. Check out these sections instead:'}
               </Text>
 
@@ -73,21 +73,21 @@ export function InternalServerErrorPage(): JSX.Element {
         <Box
           w={'full'}
           maxW={'xl'}
-          bg={'linear-gradient(180deg, rgba(99, 0, 0, 0.6) 10%, rgba(99, 0, 0, 0) 30%)'}
+          bgImage={'errorBorder'}
           borderRadius={'3xl'}
           p={'1'}
         >
-          <Box bg={'black'} borderRadius={'3xl'} p={{ base: '6', sm: '8', md: '12' }} textAlign={'center'}>
+          <Box bg={'bg'} borderRadius={'3xl'} p={{ base: '6', sm: '8', md: '12' }} textAlign={'center'}>
             <VStack gap={'6'} align={'center'}>
               <Text fontSize={'4xl'} fontWeight={'bold'} color={'primary.500'}>
                 {'500'}
               </Text>
 
-              <Heading as={'h1'} fontSize={{ base: '2xl', lg: '3xl' }} fontWeight={'bold'} color={'white'}>
+              <Heading as={'h1'} fontSize={{ base: '2xl', lg: '3xl' }} fontWeight={'bold'} color={'fg'}>
                 {'Internal Server Error'}
               </Heading>
 
-              <Text fontSize={'lg'} color={'gray.400'} mb={0}>
+              <Text fontSize={'lg'} color={'fg.muted'} mb={0}>
                 {'Something went wrong on our end'}
               </Text>
 

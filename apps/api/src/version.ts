@@ -2,6 +2,7 @@ import { getConfig } from '@/config';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { z } from 'zod';
 
 const GITHUB_REPO = 'BedrockTweaks/Files';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -11,9 +12,7 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 // keeps the failure going.
 const FAILED_LOOKUP_RETRY_MS = 5 * 60 * 1000;
 
-interface GitHubRelease {
-  tag_name: string;
-}
+const gitHubReleaseSchema = z.object({ tag_name: z.string().min(1) });
 
 interface VersionCache {
   version: string;
@@ -54,8 +53,11 @@ const isFresh = (cache: VersionCache): boolean =>
 
 const fallbackVersion = async (): Promise<string> => {
   const persisted = await readPersistedVersion();
+  const version = persisted ?? versionCache?.version ?? 'unknown';
 
-  return persisted ?? versionCache?.version ?? 'unknown';
+  versionCache = { version, fetchedAt: Date.now(), fromFallback: true };
+
+  return version;
 };
 
 const lookupVersion = async (): Promise<string> => {
@@ -66,27 +68,24 @@ const lookupVersion = async (): Promise<string> => {
   } catch (error) {
     console.warn('Failed to reach GitHub for version, using persisted fallback:', error);
 
-    const fallback = await fallbackVersion();
-
-    versionCache = { version: fallback, fetchedAt: Date.now(), fromFallback: true };
-
-    return fallback;
+    return fallbackVersion();
   }
 
   if (!response.ok) {
     console.warn(`Failed to fetch version from GitHub (status ${response.status}), using persisted fallback`);
 
-    const fallback = await fallbackVersion();
-
-    versionCache = { version: fallback, fetchedAt: Date.now(), fromFallback: true };
-
-    return fallback;
+    return fallbackVersion();
   }
 
-  // @ts-expect-error - tag_name is guaranteed by GitHub API
-  const data: GitHubRelease = await response.json();
+  const release = gitHubReleaseSchema.safeParse(await response.json().catch(() => undefined));
 
-  const version = data.tag_name.replace(/^v/, '');
+  if (!release.success) {
+    console.warn('GitHub returned an invalid release response, using persisted fallback');
+
+    return fallbackVersion();
+  }
+
+  const version = release.data.tag_name.replace(/^v/, '');
 
   versionCache = { version, fetchedAt: Date.now(), fromFallback: false };
   await persistVersion(version);

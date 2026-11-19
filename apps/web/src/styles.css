@@ -9,14 +9,7 @@
   font-display: swap;
 }
 
-
 body {
-  margin: 0;
-  font-family: 'Urbanist', sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
 }

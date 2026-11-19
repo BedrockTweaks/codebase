@@ -1,16 +1,13 @@
 import { Link } from '@/theming/components';
-import { Box, Text } from '@chakra-ui/react';
+import { Box, Text, useSlotRecipe } from '@chakra-ui/react';
 import { JSX } from 'react';
 
 export function SectionPageFooter(): JSX.Element {
+  const recipe = useSlotRecipe({ key: 'catalog' });
+  const styles = recipe();
+
   return (
-    <Box
-      bg={'black'}
-      borderRadius={'xl'}
-      p={'6'}
-      mt={'8'}
-      color={'gray.100'}
-    >
+    <Box css={styles.support}>
       <Text mb={'4'}>
         {'Special thanks to all the contributors! You can find them here: '}
         <Link

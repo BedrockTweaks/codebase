@@ -51,7 +51,7 @@ describe('assembleResourcePacks', () => {
     writePackFile('files/aesthetic/ari_zombies', '/textures/entity/ari.png', 'ari');
     writePackFile('files/aesthetic/alex_zombies', '/pack_icon.png', 'icon');
 
-    config = { storageUrl, production: false, nodePort: 8000, metadataAuthors: 'BedrockTweaks' };
+    config = { storageUrl, sharesDir: join(storageUrl, 'shares'), production: false, nodePort: 8000, metadataAuthors: 'BedrockTweaks' };
 
     await assembleResourcePacks(
       ['files/aesthetic/alex_zombies', 'files/aesthetic/ari_zombies'],

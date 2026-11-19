@@ -12,6 +12,7 @@ import type {
   packsJSONSchema,
   sectionSchema,
   severitySchema,
+  sharedPackSchema,
 } from './schemas';
 
 export type Section = z.infer<typeof sectionSchema>;
@@ -25,4 +26,5 @@ export type DeepMergeFile = z.infer<typeof deepMergeFileSchema>;
 export type PacksJSON = z.infer<typeof packsJSONSchema>;
 export type CategorySelection = z.infer<typeof categorySelectionSchema>;
 export type CreatePackDto = z.infer<typeof createPackSchema>;
+export type SharedPack = z.infer<typeof sharedPackSchema>;
 export type GeneratedPackResponse = z.infer<typeof generatedPackResponseSchema>;

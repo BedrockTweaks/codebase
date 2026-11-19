@@ -95,6 +95,7 @@ describe('assembly cache', () => {
     config = {
       storageUrl,
       cacheDir,
+      sharesDir: join(storageUrl, 'shares'),
       cacheMaxBytes: 100 * 1024 * 1024,
       production: false,
       nodePort: 8000,
@@ -172,6 +173,7 @@ describe('evictAssemblyCacheIfNeeded', () => {
     config = {
       storageUrl: cacheDir,
       cacheDir,
+      sharesDir: join(cacheDir, 'shares'),
       cacheMaxBytes: 1500,
       production: false,
       nodePort: 8000,
@@ -279,6 +281,7 @@ describe('concurrent assembly of the same output path', () => {
     config = {
       storageUrl,
       cacheDir,
+      sharesDir: join(storageUrl, 'shares'),
       production: false,
       nodePort: 8000,
       metadataAuthors: 'BedrockTweaks',

@@ -1,6 +1,6 @@
 import { Link } from '@/theming/components';
 import { useAppVersion } from '@/hooks/api/useAppVersion';
-import { Flex, Text } from '@chakra-ui/react';
+import { Flex, Image, Text } from '@chakra-ui/react';
 import { FaDiscord } from 'react-icons/fa';
 import { JSX } from 'react';
 
@@ -11,8 +11,8 @@ export default function Footer(): JSX.Element {
   return (
     <Flex
       as={'footer'}
-      bg={'black'}
-      color={'white'}
+      bg={'bg'}
+      color={'fg'}
       py={'4'}
       px={{ base: '4', sm: '8' }}
       justify={'center'}
@@ -60,6 +60,29 @@ export default function Footer(): JSX.Element {
         <Link asChild variant={'nav'} target={'_blank'} rel={'noopener noreferrer'}>
           <a href={'/discord'} aria-label={'Join the Discord'}>
             <FaDiscord size={20} />
+          </a>
+        </Link>
+
+        <Text mx={'2'} hideBelow={'md'}>
+          {'|'}
+        </Text>
+
+        <Link asChild variant={'nav'} className={'group'} display={'inline-block'} fontSize={'sm'} color={'home.muted'} _hover={{ color: 'fg', textDecoration: 'none' }}>
+          <a href={'https://drav.dev'} aria-label={'by drav.dev'}>
+            {'by'}
+            <Image
+              src={'/assets/images/drav_dev-white.svg'}
+              alt={'drav.dev'}
+              display={'inline-block'}
+              h={'3.121ex'}
+              w={'auto'}
+              ml={'0.45em'}
+              verticalAlign={'-0.973ex'}
+              opacity={0.75}
+              transitionProperty={'opacity'}
+              transitionDuration={'moderate'}
+              _groupHover={{ opacity: 1 }}
+            />
           </a>
         </Link>
       </Flex>
