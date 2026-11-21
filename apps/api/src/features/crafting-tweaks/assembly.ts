@@ -14,10 +14,10 @@ export const assembleCraftingTweaks: AssemblePackCallback = async (
   assemblyZipPath,
   config,
 ) => {
-  const { deepMergeFiles } = await getPacks('crafting_tweaks', config);
+  const { deepMergeFiles = [] } = await getPacks('crafting_tweaks', config);
   const zip = new ZipArchive();
   const writtenFiles = new Set<string>();
-  const deepMergedEntryNames = new Set(deepMergeFiles.map(file => toZipEntryName(file.filepath)));
+  const deepMergedEntryNames = new Set(deepMergeFiles.map(toZipEntryName));
   let hasContent = false;
 
   const addDirectoryToZip = async (dirPath: string, basePath: string): Promise<void> => {
@@ -56,19 +56,19 @@ export const assembleCraftingTweaks: AssemblePackCallback = async (
     }
   }
 
-  for (const file of deepMergeFiles) {
-    if (file.filepath.endsWith('.json')) {
-      const mergedJson = deepMergeJson(file.filepath, packsPaths, config.storageUrl, 'crafting_tweaks');
+  for (const filePath of deepMergeFiles) {
+    if (filePath.endsWith('.json')) {
+      const mergedJson = deepMergeJson(filePath, packsPaths, config.storageUrl, 'crafting_tweaks');
 
       if (Object.keys(mergedJson).length > 0) {
-        zip.append(Buffer.from(JSON.stringify(mergedJson)), { name: toZipEntryName(file.filepath) });
+        zip.append(Buffer.from(JSON.stringify(mergedJson)), { name: toZipEntryName(filePath) });
         hasContent = true;
       }
-    } else if (file.filepath.endsWith('.lang')) {
-      const lang = mergeLang(file.filepath, packsPaths, config.storageUrl, 'crafting_tweaks');
+    } else if (filePath.endsWith('.lang')) {
+      const lang = mergeLang(filePath, packsPaths, config.storageUrl, 'crafting_tweaks');
 
       if (lang.length) {
-        zip.append(Buffer.from(lang), { name: toZipEntryName(file.filepath) });
+        zip.append(Buffer.from(lang), { name: toZipEntryName(filePath) });
         hasContent = true;
       }
     }

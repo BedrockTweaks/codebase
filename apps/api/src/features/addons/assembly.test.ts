@@ -12,8 +12,6 @@ const packsJSON: PacksJSON = {
   section: 'addons',
   version: [1, 21, 0],
   categories: [],
-  combinations: [],
-  deepMergeFiles: [],
 };
 
 const createPackDto: CreatePackDto = {

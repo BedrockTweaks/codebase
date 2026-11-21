@@ -42,17 +42,14 @@ export const combinationSchema = z.object({
   resolvesIncompatibilities: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 
-export const deepMergeFileSchema = z.object({
-  filename: z.string(),
-  filepath: z.string(),
-});
+export const deepMergeFileSchema = z.string().min(1);
 
 export const packsJSONSchema = z.object({
   section: sectionSchema,
   version: z.array(z.number()),
   categories: z.array(categorySchema),
-  combinations: z.array(combinationSchema),
-  deepMergeFiles: z.array(deepMergeFileSchema),
+  combinations: z.array(combinationSchema).optional(),
+  deepMergeFiles: z.array(deepMergeFileSchema).optional(),
 });
 
 export const categorySelectionSchema = z.object({

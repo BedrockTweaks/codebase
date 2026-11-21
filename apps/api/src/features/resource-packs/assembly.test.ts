@@ -14,10 +14,7 @@ const packsJson: PacksJSON = {
   version: [1, 0, 0],
   categories: [],
   combinations: [],
-  deepMergeFiles: [
-    { filename: 'zombie.entity.json', filepath: ZOMBIE_ENTITY_PATH },
-    { filename: 'en_US.lang', filepath: '/texts/en_US.lang' },
-  ],
+  deepMergeFiles: [ZOMBIE_ENTITY_PATH, '/texts/en_US.lang'],
 };
 
 describe('assembleResourcePacks', () => {

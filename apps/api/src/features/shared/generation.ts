@@ -11,7 +11,7 @@ import { findPackConflicts, getExclusiveCategoryRoots, getPackConflictRules } fr
 import { getPacks } from './listing';
 import { InvalidSelectionError } from './selection-error';
 
-export const getRealPaths = (categories: Category[], combinations: Combination[]): string[] => {
+export const getRealPaths = (categories: Category[], combinations: Combination[] = []): string[] => {
   const finalPaths: string[] = [];
 
   // Collect all packs from all categories with their full paths and priorities

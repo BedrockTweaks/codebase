@@ -24,7 +24,7 @@ const packsJSON: PacksJSON = {
   version: [1, 0, 0],
   categories: [],
   combinations: [],
-  deepMergeFiles: [{ filename: 'zombie.entity.json', filepath: ZOMBIE_ENTITY_PATH }],
+  deepMergeFiles: [ZOMBIE_ENTITY_PATH],
 };
 
 const PACKS_PATHS = ['files/aesthetic/alex_zombies', 'files/aesthetic/ari_zombies'];

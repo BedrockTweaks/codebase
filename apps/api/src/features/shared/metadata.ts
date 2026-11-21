@@ -52,7 +52,7 @@ export interface ManifestDependency {
   version: number[];
 }
 
-const buildSelectedPacks = (createPackDto: CreatePackDto, combinations: Combination[]): SelectedPacks => {
+const buildSelectedPacks = (createPackDto: CreatePackDto, combinations: Combination[] = []): SelectedPacks => {
   const allPackPaths = createPackDto.categories.flatMap(category =>
     category.packs.map(packId => ({ id: packId, path: `${category.id}/${packId}` })),
   );

@@ -51,10 +51,7 @@ const packsJSON: PacksJSON = {
       resolvesIncompatibilities: [['aesthetic/ari_zombies', 'hearts/red']],
     },
   ],
-  deepMergeFiles: [
-    { filename: 'zombie.entity.json', filepath: ZOMBIE_ENTITY_PATH },
-    { filename: 'en_US.lang', filepath: '/texts/en_US.lang' },
-  ],
+  deepMergeFiles: [ZOMBIE_ENTITY_PATH, '/texts/en_US.lang'],
 };
 
 const createPackDto: CreatePackDto = {
