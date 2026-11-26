@@ -17,6 +17,18 @@ export default function Footer(): JSX.Element {
       px={{ base: '4', sm: '8' }}
       justify={'center'}
       align={'center'}
+      position={'relative'}
+      _after={{
+        content: '""',
+        position: 'absolute',
+        insetInline: 0,
+        bottom: 0,
+        height: '1px',
+        // Continue the footer background into the space reserved by a bottom anchor ad.
+        boxShadow: '0 100vmax 0 100vmax {colors.bg}',
+        clipPath: 'inset(100% 0 -200vmax)',
+        pointerEvents: 'none',
+      }}
     >
       <Flex
         direction={{ base: 'column', md: 'row' }}
