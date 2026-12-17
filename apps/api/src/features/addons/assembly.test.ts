@@ -115,4 +115,19 @@ describe('addons assembly', () => {
       assembleAddons(['files/utility/timer', 'files/utility/clone'], join(workDir, 'clash.zip'), config),
     ).rejects.toThrow(/Duplicate addon output folder/);
   });
+
+  it('includes a shared dependency once across selected addons', async () => {
+    const manifest = JSON.stringify({ header: { uuid: BP_UUID, version: [2, 1, 0] } });
+
+    await writeBuiltFile('files/utility/shared', 'timer_bp/manifest.json', manifest);
+    await writeBuiltFile('files/utility/shared', 'timer_bp/scripts/main.js', 'console.log("timer");');
+
+    const destination = join(workDir, 'shared.zip');
+
+    await assembleAddons(['files/utility/timer', 'files/utility/shared'], destination, config);
+
+    const names = new AdmZip(destination).getEntries().map(entry => entry.entryName);
+
+    expect(names.filter(name => name === 'timer_bp/manifest.json')).toHaveLength(1);
+  });
 });

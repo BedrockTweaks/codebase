@@ -69,13 +69,48 @@ const getAddonPackDependencies = (zip: AdmZip): ManifestDependency[] => {
   return dependencies;
 };
 
+async function samePackOutput(first: string, second: string): Promise<boolean> {
+  const [firstEntries, secondEntries] = await Promise.all([
+    readdir(first, { withFileTypes: true }),
+    readdir(second, { withFileTypes: true }),
+  ]);
+
+  if (firstEntries.length !== secondEntries.length) {
+    return false;
+  }
+
+  const matchingEntries = new Map(secondEntries.map(entry => [entry.name, entry]));
+
+  for (const entry of firstEntries) {
+    const match = matchingEntries.get(entry.name);
+    const firstPath = join(first, entry.name);
+    const secondPath = join(second, entry.name);
+
+    if (entry.isDirectory() && match?.isDirectory()) {
+      if (!(await samePackOutput(firstPath, secondPath))) {
+        return false;
+      }
+    } else if (entry.isFile() && match?.isFile()) {
+      const [firstFile, secondFile] = await Promise.all([readFile(firstPath), readFile(secondPath)]);
+
+      if (!firstFile.equals(secondFile)) {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export const assembleAddons: AssemblePackCallback = async (
   packsPaths,
   assemblyZipPath,
   config,
 ) => {
   const zip = new ZipArchive();
-  const writtenDirs = new Set<string>();
+  const writtenDirs = new Map<string, string>();
 
   for (const packPath of packsPaths) {
     if (!packPath.startsWith('files/')) {
@@ -103,14 +138,19 @@ export const assembleAddons: AssemblePackCallback = async (
         continue;
       }
 
-      if (writtenDirs.has(entry.name)) {
-        throw new Error(`Duplicate addon output folder ${entry.name} found while assembling addons.`);
+      const sourcePath = join(builtPackRootPath, entry.name);
+      const previousPath = writtenDirs.get(entry.name);
+
+      if (previousPath) {
+        if (!(await samePackOutput(previousPath, sourcePath))) {
+          throw new Error(`Duplicate addon output folder ${entry.name} has different contents.`);
+        }
+
+        continue;
       }
 
-      const sourcePath = join(builtPackRootPath, entry.name);
-
       zip.directory(sourcePath, entry.name);
-      writtenDirs.add(entry.name);
+      writtenDirs.set(entry.name, sourcePath);
     }
   }
 
