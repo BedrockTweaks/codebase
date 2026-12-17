@@ -24,8 +24,10 @@ export default function Header(): JSX.Element {
         {/* Logo */}
         <Link to={'/'} unstyled aria-label={'Bedrock Tweaks home'} display={'flex'} alignItems={'center'} justifySelf={'start'}>
           <Image
-            src={'/logo512.png'}
+            src={'/logo192.png?v=3'}
             alt={'Bedrock Tweaks'}
+            width={192}
+            height={192}
             h={{ base: '12', md: '16' }}
             w={'auto'}
           />

@@ -13,3 +13,55 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+#bt-intro {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  background: #111214;
+}
+
+#bt-intro:not([open]) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bt-intro[open] {
+    display: none;
+  }
+}
+
+#bt-intro::backdrop {
+  background: transparent;
+}
+
+#bt-intro button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+#bt-intro canvas,
+#bt-intro svg {
+  grid-area: 1 / 1;
+  width: min(86vmin, 460px);
+  /* Match the canvas pixel grid when the opening cube hands off to WebGL. */
+  width: round(nearest, min(86vmin, 460px), 2px);
+  aspect-ratio: 1;
+}
+
+#bt-intro canvas:not([data-ready]),
+#bt-intro canvas[data-ready] + svg {
+  visibility: hidden;
+}

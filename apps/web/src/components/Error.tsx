@@ -8,7 +8,7 @@ export function NotFoundPage(): JSX.Element {
       <VStack gap={'16'} align={'center'}>
         <Box w={{ base: 'full', sm: '400px', md: '500px' }}>
           <Image
-            src={'/assets/images/logo-white.svg'}
+            src={'/assets/images/logo-white.svg?v=3'}
             alt={'Bedrock Tweaks Logo'}
             w={'full'}
             h={'auto'}
@@ -63,7 +63,7 @@ export function InternalServerErrorPage(): JSX.Element {
       <VStack gap={'16'} align={'center'}>
         <Box w={{ base: 'full', sm: '400px', md: '500px' }}>
           <Image
-            src={'/assets/images/logo-white.svg'}
+            src={'/assets/images/logo-white.svg?v=3'}
             alt={'Bedrock Tweaks Logo'}
             w={'full'}
             h={'auto'}

@@ -29,7 +29,7 @@ const config = defineConfig(({ mode }) => {
       }),
       tanstackStart({
         server: {
-          entry: './src/server.ts',
+          entry: './server.ts',
         },
       }),
       viteReact(),

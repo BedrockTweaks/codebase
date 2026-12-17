@@ -20,7 +20,13 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { JSX } from 'react';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { OpeningBlock } from '../intro/OpeningBlock';
+import { introScript, startPlayer } from '../intro/start';
 import appCss from '../styles.css?url';
+
+if (!import.meta.env.SSR) {
+  startPlayer();
+}
 
 interface MyRouterContext {
   queryClient: QueryClient;
@@ -64,7 +70,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         property: 'og:image',
-        content: `${SITE_URL}/assets/images/banner.png`,
+        content: `${SITE_URL}/assets/images/banner.png?v=3`,
       },
       {
         property: 'og:url',
@@ -92,7 +98,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         name: 'twitter:image',
-        content: `${SITE_URL}/assets/images/banner.png`,
+        content: `${SITE_URL}/assets/images/banner.png?v=3`,
       },
     ],
     links: [
@@ -108,7 +114,15 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         rel: 'icon',
         type: 'image/x-icon',
-        href: '/favicon.ico',
+        href: '/favicon.ico?v=3',
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: '/logo192.png?v=3',
+      },
+      {
+        rel: 'manifest',
+        href: '/manifest.json?v=3',
       },
       {
         rel: 'stylesheet',
@@ -131,6 +145,14 @@ function RootDocument({ children }: { children: React.ReactNode }): JSX.Element 
         <HeadContent />
       </head>
       <body>
+        {/* Start before hydration so the page never flashes behind the intro. */}
+        <dialog id={'bt-intro'} aria-label={'Bedrock Tweaks'} suppressHydrationWarning>
+          <button type={'button'} aria-label={'Skip intro'}>
+            <canvas aria-hidden={'true'} suppressHydrationWarning />
+            <OpeningBlock />
+          </button>
+        </dialog>
+        <script dangerouslySetInnerHTML={{ __html: introScript }} suppressHydrationWarning />
         <ChakraProvider value={system}>
           <AdSenseProvider clientId={ADSENSE_CONFIG.clientId}>
             {!isHomePage && <AdSenseAutoAds />}
