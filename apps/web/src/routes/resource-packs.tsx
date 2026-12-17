@@ -28,7 +28,7 @@ function ResourcePacks(): JSX.Element {
   const downloadMutation = useDownloadResourcePacks();
 
   return (
-    <SectionPageShell title={'Resource Packs'}>
+    <SectionPageShell section={data.section}>
       <Box mb={'8'}>
         <AdSlotPlaceholder placement={'resourcePacksTop'} format={'responsive'}>
           <AdSense slot={ADSENSE_CONFIG.slots.resourcePacksTop} responsive={true} />

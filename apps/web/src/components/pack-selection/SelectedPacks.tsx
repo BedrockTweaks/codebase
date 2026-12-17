@@ -2,7 +2,7 @@ import { usePackConflicts, usePackName, usePackSelectionActions, useSelectedPack
 import { usePackImport } from '@/contexts/PackImportContext';
 import { useCreateShare } from '@/hooks/api/useSharedPacks';
 import { CategorySelection, DownloadRequest, SECTION_NAME_MAP } from '@/models';
-import { Button, Input, Link } from '@/theming/components';
+import { Button, Input } from '@/theming/components';
 import { catalogSlotRecipe } from '@/theming/components/catalog';
 import { generatePackName, resolveDownloadFileName } from '@/utils/packs';
 import {
@@ -10,7 +10,6 @@ import {
   CloseButton,
   Flex,
   Heading,
-  Image,
   Text,
   useSlotRecipe,
   VStack,
@@ -19,6 +18,7 @@ import type { GeneratedPackResponse } from '@bt/types';
 import { UseMutationResult } from '@tanstack/react-query';
 import { JSX, useMemo, useRef, useState } from 'react';
 import { FileUp, Link2 } from 'lucide-react';
+import { BisectHostingBanner } from './BisectHostingBanner';
 import { toaster } from '../Toaster';
 
 interface SelectedPacksProps {
@@ -280,29 +280,7 @@ export function SelectedPacks({ compatibleVersions, onDownload, onClose }: Selec
         </VStack>
       </VStack>
 
-      <Link
-        asChild
-        target={'_blank'}
-        rel={'noopener noreferrer'}
-        display={'block'}
-        width={'full'}
-      >
-        <a href={`https://bisecthosting.com/drav_dev?r=${generatedPackName.prefix}`}>
-          {/* asChild so the intrinsic 1026x630 lands on the <img> as real width/height
-              attributes: that is what lets the browser reserve the box before the banner
-              loads. w=full + h=auto is the matching half of the recipe — without it the
-              height attribute would be applied as a presentational hint and squash it. */}
-          <Image asChild w={'full'} h={'auto'} borderRadius={'md'}>
-            <img
-              src={'https://www.bisecthosting.com/partners/custom-banners/36ed4925-a513-4942-a5d0-cfbf68400d8a.webp'}
-              alt={'BisectHosting'}
-              width={1026}
-              height={630}
-              loading={'eager'}
-            />
-          </Image>
-        </a>
-      </Link>
+      {!onClose && <BisectHostingBanner section={section} placement={'sidebar'} />}
 
       {dropFeedback && (
         <Box css={styles.selectionDropIndicator} role={'status'}>

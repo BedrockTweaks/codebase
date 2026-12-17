@@ -24,7 +24,7 @@ function CraftingTweaks(): JSX.Element {
   const downloadMutation = useDownloadCraftingTweaks();
 
   return (
-    <SectionPageShell title={'Crafting Tweaks'}>
+    <SectionPageShell section={data.section}>
       <Box mb={'8'}>
         <AdSlotPlaceholder placement={'craftingTweaksTop'} format={'responsive'}>
           <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksTop} responsive={true} />

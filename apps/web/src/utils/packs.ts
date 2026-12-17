@@ -7,6 +7,12 @@ interface GeneratedPackName {
   isValid: boolean;
 }
 
+export const PACK_FORMAT = {
+  [Section.ResourcePacks]: { prefix: 'BTRP', extension: 'mcpack' },
+  [Section.Addons]: { prefix: 'BTAD', extension: 'mcaddon' },
+  [Section.CraftingTweaks]: { prefix: 'BTCT', extension: 'mcpack' },
+} as const;
+
 export function generatePackName(section: Section, inputName: string | undefined): GeneratedPackName {
   // Check if input is valid
   const isValid = inputName?.trim() !== '' && !hasNonAsciiCharacters(inputName);
@@ -14,25 +20,7 @@ export function generatePackName(section: Section, inputName: string | undefined
   // Generate sanitized name
   const sanitizedName = isValid && inputName ? inputName : generateRandomNumber();
 
-  // Get prefix and extension based on section
-  let prefix: string;
-  let extension: string;
-
-  switch (section) {
-    case Section.ResourcePacks:
-      prefix = 'BTRP';
-      extension = 'mcpack';
-      break;
-    case Section.Addons:
-      prefix = 'BTAD';
-      extension = 'mcaddon';
-      break;
-    case Section.CraftingTweaks:
-      prefix = 'BTCT';
-      extension = 'mcpack';
-      break;
-  }
-
+  const { prefix, extension } = PACK_FORMAT[section];
   const packName = (inputName && isValid) ? sanitizedName : `${prefix}-${sanitizedName}`;
   const fileName = `${packName}.${extension}`;
 
