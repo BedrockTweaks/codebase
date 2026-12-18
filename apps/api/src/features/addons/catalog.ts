@@ -25,7 +25,10 @@ export interface AddonCatalog {
 
 const relativePath = z.string().regex(/^[\w+-][\w.+-]*(\/[\w+-][\w.+-]*)*$/);
 const entry = packSchema.pick({ message: true, priority: true, disabled: true, incompatibilities: true })
-  .extend({ path: relativePath.refine(path => path.split('/').length === 2, 'Expected project/pack') }).strict();
+  .extend({
+    path: relativePath.refine(path => path.split('/').length === 2, 'Expected project/pack'),
+    name: z.string().trim().min(1).optional(),
+  }).strict();
 const sourceSchema = addonListingSchema.extend({
   $schema: z.string().optional(),
   categories: z.array(categorySchema.extend({ id: relativePath, packs: z.array(entry) }).strict()),
@@ -87,11 +90,13 @@ export async function getAddonCatalog(config: Config): Promise<AddonCatalog> {
     })),
     categories: source.categories.map(category => ({
       ...category,
-      packs: category.packs.map(({ path, ...options }): Pack => {
+      packs: category.packs.map(({ path, name, ...options }): Pack => {
         if (options.disabled) {
-          const name = path.split('/')[0].replaceAll('_', ' ').replace(/\b\w/g, char => char.toUpperCase());
-
-          return { ...options, id: path, name };
+          return {
+            ...options,
+            id: path,
+            name: name ?? path.split('/')[0].replaceAll('_', ' ').replace(/\b\w/g, char => char.toUpperCase()),
+          };
         }
 
         const packs = index.resolve([`${category.id}/${path}`]);
@@ -101,7 +106,7 @@ export async function getAddonCatalog(config: Config): Promise<AddonCatalog> {
         return {
           ...options,
           id: path,
-          name: pack.name,
+          name: name ?? pack.name,
           description: pack.description,
           version: pack.version,
           minEngineVersion: maxEngineVersion(packs.map(item => item.minEngineVersion)),

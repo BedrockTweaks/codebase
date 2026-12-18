@@ -101,6 +101,20 @@ describe('manifest-driven addon catalog', () => {
     expect(resolved.minEngineVersion).toEqual([1, 26, 99]);
   });
 
+  it('uses a catalog name for the listing and keeps the selected pack and its dependencies intact', async () => {
+    await write('packs.json', JSON.stringify({
+      section: 'addons',
+      categories: [{ id: category, packs: [{ path: 'mini/classic', name: 'Mini Blocks' }] }],
+    }));
+
+    const { listing, resolve } = await getAddonCatalog(config);
+
+    expect(listing.categories[0].packs[0]).toMatchObject({
+      id: 'mini/classic', name: 'Mini Blocks', description: 'From manifest', version: '2.0.0',
+    });
+    expect(resolve(selection('classic')).packs.map(pack => pack.name)).toEqual(['Test classic', 'Test base', 'Test ui']);
+  });
+
   it('expands only the replacement and its dependencies when both inputs are chosen', async () => {
     const { listing, resolve } = await getAddonCatalog(config);
     const resolved = resolve(selection('trades', 'alt'));
