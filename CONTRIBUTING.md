@@ -38,6 +38,15 @@ pnpm dev
 
 The web app runs on [http://localhost:3000](http://localhost:3000).
 
+### Local add-on downloads
+
+1. Prepare the [Files workspaces](https://github.com/BedrockTweaks/Files/blob/devel/CONTRIBUTING.md#addons-yarn-monorepo-packages) and run `yarn package:addons` from the Files root. This builds the add-on projects, then checks their archived manifests and UUID references against the shared `.mcpack` files in `addons/dependencies/`.
+2. Copy each app's `.env.example` to `.env` if needed. Set `STORAGE_URL` in `apps/api/.env` to the absolute Files root and keep `PRODUCTION=false`. Set `API_URL` and `VITE_API_URL` in `apps/web/.env` to `http://localhost:8000`.
+3. Run `pnpm dev` from this repository. Open [Addons](http://localhost:3000/addons) or inspect the [resolved catalog](http://localhost:8000/api/addons). The development API serves icons and generated downloads directly.
+4. Choose Wandering Trades and Hermit Trades together and download the selection. The `.mcaddon` should contain a single combined trader pack, its dependencies and the `BedrockTweaks` activation pack. Importing the file back into the picker restores both original choices.
+
+Run `yarn verify:addons` in Files to check existing output. Rebuild with `yarn package:addons` after pack changes. The API reads manifests and icons from `build/<pack>/` and copies the corresponding `dist/<pack>/*.brpak` files into downloads. The API reads shared packs directly from `addons/dependencies/*.mcpack` and expands each required archive into a single folder beside the other packs.
+
 ## Making Changes
 
 ### Branch Naming

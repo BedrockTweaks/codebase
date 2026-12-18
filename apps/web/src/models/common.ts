@@ -10,6 +10,12 @@ export const SECTION_NAME_MAP: Record<Section, string> = {
   [Section.CraftingTweaks]: 'Crafting Tweaks',
 };
 
+export const SECTION_PATH_MAP = {
+  [Section.ResourcePacks]: '/resource-packs',
+  [Section.Addons]: '/addons',
+  [Section.CraftingTweaks]: '/crafting-tweaks',
+} as const;
+
 export type Severity = 'success' | 'info' | 'warn' | 'error' | 'secondary';
 
 export interface Message {

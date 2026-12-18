@@ -9,8 +9,6 @@ import type {
 import { fetchAppVersion } from '@/version';
 import { getPacks } from './listing';
 
-type SelectedPacks = Record<string, string[]> & { combinations: string[] };
-
 const buildPackListDescription = (
   createPackDto: CreatePackDto,
   packsJson: PacksJSON,
@@ -43,46 +41,53 @@ const buildPackListDescription = (
   return lines.length > 0 ? `\n${lines.join('\n')}` : '';
 };
 
-interface ManifestOptions {
-  dependencies?: ManifestDependency[];
+interface ManifestSource {
+  listing: PacksJSON;
+  dependencies: { uuid: string; version: string }[];
+  minEngineVersion: number[];
+  combinations: string[];
 }
 
-export interface ManifestDependency {
-  uuid: string;
-  version: number[];
-}
+const getCombinations = (createPackDto: CreatePackDto, combinations: Combination[] = []): string[] => {
+  const selected = new Set(createPackDto.categories.flatMap(category =>
+    category.packs.map(packId => `${category.id}/${packId}`),
+  ));
 
-const buildSelectedPacks = (createPackDto: CreatePackDto, combinations: Combination[] = []): SelectedPacks => {
-  const allPackPaths = createPackDto.categories.flatMap(category =>
-    category.packs.map(packId => ({ id: packId, path: `${category.id}/${packId}` })),
-  );
-
-  const result: SelectedPacks = { combinations: [] };
-
-  for (const category of createPackDto.categories) {
-    result[category.id] = category.packs;
-  }
-
-  result.combinations = combinations
-    .filter(combination =>
-      combination.combines.every(packPath =>
-        allPackPaths.some(pack => pack.path === packPath),
-      ),
-    )
+  return combinations.filter(combination => combination.combines.every(path => selected.has(path)))
     .map(combination => combination.id);
+};
 
-  return result;
+const getMergedManifestSource = async (
+  section: Exclude<Section, 'addons'>,
+  selection: CreatePackDto,
+  config: Config,
+): Promise<ManifestSource> => {
+  const listing = await getPacks(section, config);
+
+  return {
+    listing,
+    minEngineVersion: listing.version,
+    combinations: getCombinations(selection, listing.combinations),
+    dependencies: [],
+  };
 };
 
 export const generateManifest = async (
   createPackDto: CreatePackDto,
   downloadUrl: string,
-  section: Section,
+  source: Exclude<Section, 'addons'> | ManifestSource,
   config: Config,
-  options?: ManifestOptions,
 ): Promise<string> => {
-  const packs = await getPacks(section, config);
-  const selectedPacks = buildSelectedPacks(createPackDto, packs.combinations);
+  const { listing, minEngineVersion, combinations, dependencies } = typeof source === 'string'
+    ? await getMergedManifestSource(source, createPackDto, config)
+    : source;
+  const section = listing.section;
+  const categories = new Map<string, string[]>();
+
+  for (const { id, packs: ids } of createPackDto.categories) {
+    categories.set(id, [...(categories.get(id) ?? []), ...ids]);
+  }
+
   const authors = config.metadataAuthors.split(', ');
   const appVersion = await fetchAppVersion();
 
@@ -110,7 +115,7 @@ export const generateManifest = async (
       throw new Error(`Manifest generation not supported for section: ${section}`);
   }
 
-  description += buildPackListDescription(createPackDto, packs, selectedPacks.combinations);
+  description += buildPackListDescription(createPackDto, listing, combinations);
 
   const metadata: Record<string, unknown> = {
     authors,
@@ -118,11 +123,15 @@ export const generateManifest = async (
       bedrock_tweaks: [appVersion],
     },
     url: downloadUrl,
-    selected_packs: selectedPacks,
+    selected_packs: { ...Object.fromEntries(categories), combinations },
   };
 
   if (section === 'addons' || section === 'crafting_tweaks') {
     metadata['product_type'] = 'addon';
+  }
+
+  if (section === 'addons') {
+    metadata['section'] = section;
   }
 
   const manifest: Record<string, unknown> = {
@@ -132,7 +141,7 @@ export const generateManifest = async (
       description,
       uuid: uuidv4(),
       version: [1, 0, 0],
-      min_engine_version: packs.version,
+      min_engine_version: minEngineVersion,
     },
     modules: [
       {
@@ -142,7 +151,7 @@ export const generateManifest = async (
       },
     ],
     metadata,
-    dependencies: options?.dependencies || [],
+    dependencies,
   };
 
   if (section === 'resource_packs') {

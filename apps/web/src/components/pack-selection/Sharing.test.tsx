@@ -1,5 +1,6 @@
 import { PackSelectionProvider } from '@/contexts';
 import { PackImportProvider } from '@/contexts/PackImportContext';
+import { useDownloadAddons } from '@/hooks/api/useAddons';
 import { Category, DownloadRequest, Section } from '@/models';
 import { routeTree } from '@/routeTree.gen';
 import { system } from '@/theming';
@@ -15,6 +16,7 @@ import { File } from 'node:buffer';
 import { JSX } from 'react';
 import { CategoriesAccordion } from './CategoriesAccordion';
 import { ImportedPackLoader } from './ImportedPackLoader';
+import { SectionPageLayout } from './SectionPageLayout';
 import { SelectedPacks } from './SelectedPacks';
 import { SharedPackLoader } from './SharedPackLoader';
 import { toaster } from '../Toaster';
@@ -29,6 +31,27 @@ const categories: Category[] = [{
   ],
 }];
 
+const addons: Category[] = [{
+  id: 'visual/blocks',
+  name: 'Blocks',
+  packs: [
+    {
+      id: 'mini_blocks/recipes_bp', name: 'Recipes', description: 'Craft mini blocks.', version: '2.0.0',
+      minEngineVersion: [1, 21, 9], iconExtension: 'png', iconPath: 'files/visual/blocks/mini_blocks/build/recipes_bp/pack_icon.png',
+      incompatibilities: ['visual/blocks/mini_blocks/trades_bp'],
+    },
+    {
+      id: 'mini_blocks/trades_bp', name: 'Trades', description: 'Trade for mini blocks.', version: '1.2.3',
+      minEngineVersion: [1, 21, 100],
+    },
+    {
+      id: 'mini_blocks/extra_trades_bp', name: 'Extra trades', description: 'More trades.', version: '1.0.0',
+      minEngineVersion: [1, 21, 10],
+    },
+    { id: 'graves/graves_bp', name: 'Graves', disabled: true, message: { severity: 'warn', text: 'Unavailable.' } },
+  ],
+}];
+
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 const shareCode = 'r2cb8wq5m';
 
@@ -37,6 +60,26 @@ function mockClipboard(writeText: Clipboard['writeText']): void {
 }
 
 type DownloadMutation = (request: DownloadRequest) => Promise<GeneratedPackResponse>;
+
+function AddonSelection(): JSX.Element {
+  const downloadMutation = useDownloadAddons();
+  const combinations = [{
+    id: 'visual/blocks/mini_blocks/combined_trades_bp',
+    combines: ['visual/blocks/mini_blocks/trades_bp', 'visual/blocks/mini_blocks/extra_trades_bp'],
+    minEngineVersion: [1, 21, 30],
+  }];
+
+  return <SectionPageLayout data={{ section: Section.Addons, categories: addons, combinations }} downloadMutation={downloadMutation} />;
+}
+
+async function openAddonCategory(): Promise<HTMLElement> {
+  const blocks = screen.getByRole('button', { name: 'Blocks' });
+
+  fireEvent.focus(blocks);
+  fireEvent.click(blocks);
+
+  return screen.findByRole('button', { name: /^Recipes/ });
+}
 
 async function renderSelection(hash = '', catalog = categories, path = '/resource-packs'): Promise<{ download: Mock<DownloadMutation>; router: AnyRouter }> {
   const download = vi.fn<(request: DownloadRequest) => Promise<GeneratedPackResponse>>(async request => ({
@@ -61,7 +104,8 @@ async function renderSelection(hash = '', catalog = categories, path = '/resourc
   const home = createRoute({ getParentRoute: () => root, path: '/', component: () => <h1>{'Home'}</h1> });
   const resource = createRoute({ getParentRoute: () => root, path: '/resource-packs', component: () => <Selection section={Section.ResourcePacks} /> });
   const crafting = createRoute({ getParentRoute: () => root, path: '/crafting-tweaks', component: () => <Selection section={Section.CraftingTweaks} /> });
-  const router = createRouter({ routeTree: root.addChildren([home, resource, crafting]), history: createMemoryHistory({ initialEntries: [`${path}${hash}`] }) });
+  const addonRoute = createRoute({ getParentRoute: () => root, path: '/addons', component: AddonSelection });
+  const router = createRouter({ routeTree: root.addChildren([home, resource, crafting, addonRoute]), history: createMemoryHistory({ initialEntries: [`${path}${hash}`] }) });
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 
   await router.load();
@@ -108,6 +152,53 @@ async function makePack(packIds: string[], type = 'resources', asZip = false): P
 }
 
 describe('importing a downloaded pack', () => {
+  it('finds the addon wrapper, restores nested IDs and downloads the selected addons', async () => {
+    const zip = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
+    const selection = { name: 'My addons', categories: [{ id: 'visual/blocks', packs: ['mini_blocks/recipes_bp'] }] };
+    const generated = { bedrock_tweaks: ['1.2.3'] };
+
+    await zip.add('blocks_rp/manifest.json', new TextReader(JSON.stringify({
+      header: { name: 'Dependency' },
+      modules: [{ type: 'resources' }],
+      metadata: { generated_with: generated, selected_packs: { visual: ['fire'] } },
+    })));
+    await zip.add('BedrockTweaks/manifest.json', new TextReader(JSON.stringify({
+      header: { name: selection.name },
+      modules: [{ type: 'data' }],
+      metadata: {
+        section: 'addons',
+        generated_with: generated,
+        selected_packs: { 'visual/blocks': selection.categories[0].packs, 'combinations': ['combined'] },
+      },
+    })));
+    const file = new File([await zip.close()], 'My addons.mcaddon');
+    const fetch = vi.fn().mockResolvedValue(Response.json({ packName: selection.name, downloadUrl: 'https://example.test/My%20addons.mcaddon' }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    vi.stubGlobal('fetch', fetch);
+    const { router } = await renderSelection();
+    const input = screen.getByLabelText('Choose a Bedrock Tweaks pack file');
+
+    expect(input.getAttribute('accept')).toContain('.mcaddon');
+    fireEvent.change(input, { target: { files: [file] } });
+    await screen.findByDisplayValue(selection.name);
+    expect(router.state.location.pathname).toBe('/addons');
+    const recipes = await openAddonCategory();
+
+    expect(recipes.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('img', { name: 'Recipes icon' }).getAttribute('src')).toContain('/static/addons/files/visual/blocks/mini_blocks/build/recipes_bp/pack_icon.png');
+    expect(screen.getByText('v2.0.0 · Bedrock 1.21.9+')).toBeTruthy();
+
+    const panel = within(screen.getByRole('region', { name: 'Your Addons' }));
+
+    fireEvent.click(panel.getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/addons$/), expect.objectContaining({
+      method: 'POST', body: JSON.stringify(selection),
+    }));
+    expect(click.mock.contexts[0]).toHaveProperty('download', 'My addons.mcaddon');
+  });
+
   it('reopens a pack from the file picker and downloads an edited copy', async () => {
     const file = await makePack(['swords', 'removed']);
     const notify = vi.spyOn(toaster, 'create');
@@ -152,7 +243,7 @@ describe('importing a downloaded pack', () => {
     expect(panel.hasAttribute('data-pack-drop-active')).toBe(true);
     const cue = within(panel).getByRole('status');
 
-    expect(cue.textContent).toBe('Drop a .mcpack or .zip here');
+    expect(cue.textContent).toBe('Drop a .mcpack, .mcaddon or .zip here');
 
     fireEvent.drop(outside, { dataTransfer: drop });
     expect(read).not.toHaveBeenCalled();
@@ -180,7 +271,7 @@ describe('importing a downloaded pack', () => {
 
     expect(read).not.toHaveBeenCalled();
     expect(router.state.location.pathname).toBe('/');
-    expect(screen.queryByText('Drop a .mcpack or .zip here')).toBeNull();
+    expect(screen.queryByText('Drop a .mcpack, .mcaddon or .zip here')).toBeNull();
   });
 
   it('opens the correct collection when importing a different kind of pack', async () => {
@@ -201,10 +292,10 @@ describe('importing a downloaded pack', () => {
 
     fireEvent.dragOver(heading, { dataTransfer: drag });
     expect(drag.dropEffect).toBe('none');
-    expect(screen.getByText('Choose a .mcpack or .zip file')).toBeTruthy();
+    expect(screen.getByText('Choose a .mcpack, .mcaddon or .zip file')).toBeTruthy();
 
     fireEvent.dragLeave(heading, { dataTransfer: drag });
-    expect(screen.queryByText('Choose a .mcpack or .zip file')).toBeNull();
+    expect(screen.queryByText('Choose a .mcpack, .mcaddon or .zip file')).toBeNull();
   });
 
   it('keeps the selection when a ZIP has no Bedrock Tweaks manifest', async () => {
@@ -233,6 +324,7 @@ describe('sharing a pack selection', () => {
   it.each([
     ['r2cb8wq5m', '/resource-packs'],
     ['c2cb8wq5m', '/crafting-tweaks'],
+    ['a2cb8wq5m', '/addons'],
   ])('opens /s/%s in %s', async (code, path) => {
     const queryClient = new QueryClient();
     const router = createRouter({
@@ -245,6 +337,58 @@ describe('sharing a pack selection', () => {
     await router.load();
 
     expect(router.state.location.href).toBe(`${path}#s=${code}`);
+  });
+
+  it('uses the highest selected addon minimum and checks conflicts across nested pack paths', async () => {
+    await renderSelection('', categories, '/addons');
+    const panel = within(screen.getByRole('region', { name: 'Your Addons' }));
+    const download = panel.getByRole<HTMLButtonElement>('button', { name: 'Download' });
+
+    expect(panel.queryByText(/For Minecraft Bedrock/)).toBeNull();
+    fireEvent.click(await openAddonCategory());
+    const graves = screen.getByRole('button', { name: /Graves/ });
+
+    expect(graves.getAttribute('aria-disabled')).toBe('true');
+    expect(graves.textContent).toBe('Graves Unavailable.');
+    expect(panel.getByText('For Minecraft Bedrock 1.21.9+')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Trades/ }));
+    expect(panel.getByText('For Minecraft Bedrock 1.21.100+')).toBeTruthy();
+    expect(panel.getByText('Conflicts with Recipes')).toBeTruthy();
+    expect(download.disabled).toBe(true);
+    fireEvent.click(panel.getByRole('button', { name: 'Remove Trades' }));
+    expect(panel.getByText('For Minecraft Bedrock 1.21.9+')).toBeTruthy();
+    expect(download.disabled).toBe(false);
+  });
+
+  it('preserves addon paths when reopening and sharing a selection', async () => {
+    const selection = {
+      section: Section.Addons,
+      name: 'Shared addons',
+      categories: [{ id: 'visual/blocks', packs: ['mini_blocks/recipes_bp'] }],
+    };
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json(selection)).mockResolvedValueOnce(Response.json({ code: 'a2cb8wq5m' }));
+    const writeText = vi.fn<Clipboard['writeText']>().mockResolvedValue(undefined);
+
+    vi.stubGlobal('fetch', fetch);
+    mockClipboard(writeText);
+    await renderSelection('#s=a2cb8wq5m', categories, '/addons');
+    await screen.findByDisplayValue(selection.name);
+    fireEvent.click(screen.getByRole('button', { name: 'Share pack' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/shares$/), expect.objectContaining({
+      method: 'POST', body: JSON.stringify(selection),
+    }));
+  });
+
+  it('uses the replacement minimum when two addons are bundled together', async () => {
+    await renderSelection('', categories, '/addons');
+    await openAddonCategory();
+    const panel = within(screen.getByRole('region', { name: 'Your Addons' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Trades/ }));
+    expect(panel.getByText('For Minecraft Bedrock 1.21.100+')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Extra trades/ }));
+    expect(panel.getByText('For Minecraft Bedrock 1.21.30+')).toBeTruthy();
   });
 
   it('copies a link with the current name and selected IDs', async () => {

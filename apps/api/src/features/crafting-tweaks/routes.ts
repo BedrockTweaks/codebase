@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { createPackSchema, generatedPackResponseSchema, packsJSONSchema } from '@bt/types';
+import { createPackSchema, generatedPackResponseSchema, mergedPackListingSchema } from '@bt/types';
 
 export const getCraftingTweaksRoute = createRoute({
   method: 'get',
@@ -10,7 +10,7 @@ export const getCraftingTweaksRoute = createRoute({
       description: 'Returns the list of crafting tweaks',
       content: {
         'application/json': {
-          schema: packsJSONSchema,
+          schema: mergedPackListingSchema,
         },
       },
     },

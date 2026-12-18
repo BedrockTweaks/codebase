@@ -1,7 +1,10 @@
 import type { GeneratedPackResponse, PacksJSON } from '@bt/types';
 import type { TypedResponse } from 'hono';
 
-export type PacksResponse = TypedResponse<PacksJSON, 200, 'json'>;
+export type PacksResponse = TypedResponse<Exclude<PacksJSON, { section: 'addons' }>, 200, 'json'>;
+export type AddonsResponse
+  = TypedResponse<Extract<PacksJSON, { section: 'addons' }>, 200, 'json'>
+    | TypedResponse<GeneratedPackErrorBody, 503, 'json'>;
 
 export type GeneratedPackErrorBody = {
   message: string;

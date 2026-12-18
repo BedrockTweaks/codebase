@@ -1,13 +1,5 @@
-import { Message } from './common';
+import type { Pack as CatalogPack } from '@bt/types';
 
-export interface Pack {
-  id: string;
+export interface Pack extends CatalogPack {
   name: string;
-  description: string;
-  message?: Message;
-  version: string;
-  incompatibilities?: string[];
-  disabled?: boolean;
-  /** Resolved server-side from disk; absent when the pack ships no icon. */
-  iconExtension?: 'png' | 'gif';
 }

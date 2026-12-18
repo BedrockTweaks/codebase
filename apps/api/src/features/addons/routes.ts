@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { createPackSchema, generatedPackResponseSchema, packsJSONSchema } from '@bt/types';
+import { addonListingSchema, createPackSchema, generatedPackResponseSchema } from '@bt/types';
 
 export const getAddonsRoute = createRoute({
   method: 'get',
@@ -10,7 +10,18 @@ export const getAddonsRoute = createRoute({
       description: 'Returns the list of addons',
       content: {
         'application/json': {
-          schema: packsJSONSchema,
+          schema: addonListingSchema,
+        },
+      },
+    },
+    503: {
+      description: 'The add-on catalog is temporarily unavailable',
+      content: {
+        'application/json': {
+          schema: z.object({
+            message: z.string(),
+            statusCode: z.number(),
+          }),
         },
       },
     },

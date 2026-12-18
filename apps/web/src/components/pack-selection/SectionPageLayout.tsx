@@ -37,6 +37,7 @@ function MobileReviewButton({ onClick }: { onClick: () => void }): JSX.Element {
 
 export function SectionPageLayout({ data, downloadMutation }: SectionPageLayoutProps): JSX.Element {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const selectionProps = { compatibleVersions: data.version, combinations: data.combinations, onDownload: downloadMutation };
 
   return (
     <PackSelectionProvider categories={data.categories} section={data.section} combinations={data.combinations}>
@@ -53,7 +54,7 @@ export function SectionPageLayout({ data, downloadMutation }: SectionPageLayoutP
 
         {/* Sidebar - desktop only */}
         <GridItem hideBelow={'md'}>
-          <SelectedPacks compatibleVersions={data.version} onDownload={downloadMutation} />
+          <SelectedPacks {...selectionProps} />
         </GridItem>
       </Grid>
 
@@ -75,11 +76,7 @@ export function SectionPageLayout({ data, downloadMutation }: SectionPageLayoutP
           <DialogPositioner>
             <DialogContent maxH={'calc(100dvh - 2rem)'} overflowY={'auto'}>
               <DialogBody p={0}>
-                <SelectedPacks
-                  compatibleVersions={data.version}
-                  onDownload={downloadMutation}
-                  onClose={() => setIsDialogOpen(false)}
-                />
+                <SelectedPacks {...selectionProps} onClose={() => setIsDialogOpen(false)} />
               </DialogBody>
             </DialogContent>
           </DialogPositioner>

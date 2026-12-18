@@ -1,5 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { createPackSchema, generatedPackResponseSchema, packsJSONSchema } from '@bt/types';
+import { createPackSchema, generatedPackResponseSchema, mergedPackListingSchema } from '@bt/types';
 
 export const getResourcePacksRoute = createRoute({
   method: 'get',
@@ -10,7 +10,7 @@ export const getResourcePacksRoute = createRoute({
       description: 'Returns the list of resource packs',
       content: {
         'application/json': {
-          schema: packsJSONSchema,
+          schema: mergedPackListingSchema,
         },
       },
     },

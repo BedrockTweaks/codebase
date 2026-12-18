@@ -64,7 +64,9 @@ const lookupVersion = async (): Promise<string> => {
   let response: Response;
 
   try {
-    response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+    response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+      signal: AbortSignal.timeout(3000),
+    });
   } catch (error) {
     console.warn('Failed to reach GitHub for version, using persisted fallback:', error);
 

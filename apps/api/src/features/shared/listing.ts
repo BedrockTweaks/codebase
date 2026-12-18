@@ -1,5 +1,5 @@
 import type { Config } from '@/config';
-import { packsJSONSchema, type PacksJSON, type Section } from '@bt/types';
+import { mergedPackListingSchema, type PacksJSON, type Section } from '@bt/types';
 import { promises as fs } from 'node:fs';
 
 /**
@@ -11,10 +11,10 @@ export const PACK_LISTING_CACHE_CONTROL = 'public, max-age=60, stale-while-reval
 
 export const packsFilePath = (section: Section, config: Config): string => `${config.storageUrl}/${section}/packs.json`;
 
-export const getPacks = async (section: Section, config: Config): Promise<PacksJSON> => {
+export const getPacks = async (section: Exclude<Section, 'addons'>, config: Config): Promise<Exclude<PacksJSON, { section: 'addons' }>> => {
   const filePath = packsFilePath(section, config);
   const data = await fs.readFile(filePath, 'utf-8');
   const parsed: unknown = JSON.parse(data);
 
-  return packsJSONSchema.parse(parsed);
+  return mergedPackListingSchema.parse(parsed);
 };

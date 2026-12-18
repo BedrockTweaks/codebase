@@ -1,15 +1,14 @@
 import { usePackSelectionActions } from '@/contexts';
-import { Pack } from '@/models';
+import { Pack, Section } from '@/models';
 import { PackCard } from '@/theming/components';
 import { getApiUrl } from '@/utils/api';
 import { Box, Image, Text, VStack } from '@chakra-ui/react';
 import { JSX, memo } from 'react';
 
-function getPackIconUrl(section: string, categoryId: string, packId: string, extension: 'png' | 'gif'): string {
-  // Convert section format: 'resource-packs' -> 'resource_packs'
-  const sectionPath = section.replace(/-/g, '_');
+function getPackIconUrl(section: Section, categoryId: string, pack: Pack): string | undefined {
+  const path = pack.iconPath ?? (pack.iconExtension && `files/${categoryId}/${pack.id}/pack_icon.${pack.iconExtension}`);
 
-  return `${getApiUrl(true)}/static/${sectionPath}/files/${categoryId}/${packId}/pack_icon.${extension}`;
+  return path && `${getApiUrl(true)}/static/${section}/${path}`;
 }
 
 interface PackItemProps {
@@ -41,9 +40,7 @@ function PackItemComponent({ pack, categoryId, selected, conflictsWith, eager }:
   // Resolved server-side, so the browser asks for the right extension once. Undefined
   // means the pack ships no icon at all; the 90px box is still reserved so a missing
   // icon does not reflow the grid.
-  const iconUrl = pack.iconExtension
-    ? getPackIconUrl(section, categoryId, pack.id, pack.iconExtension)
-    : undefined;
+  const iconUrl = getPackIconUrl(section, categoryId, pack);
 
   return (
     // asChild rather than as={'button'}: a real <button> is focusable and
@@ -93,9 +90,11 @@ function PackItemComponent({ pack, categoryId, selected, conflictsWith, eager }:
             {`${pack.name} `}
           </Text>
 
-          <Text as={'span'} fontSize={'sm'} opacity={pack.disabled ? 0.7 : 1} color={'home.muted'} lineHeight={'short'}>
-            {`${pack.description} `}
-          </Text>
+          {pack.description && (
+            <Text as={'span'} fontSize={'sm'} opacity={pack.disabled ? 0.7 : 1} color={'home.muted'} lineHeight={'short'}>
+              {`${pack.description} `}
+            </Text>
+          )}
 
           {pack.message && (
             <Text
@@ -114,14 +113,18 @@ function PackItemComponent({ pack, categoryId, selected, conflictsWith, eager }:
           )}
         </VStack>
 
-        <Text
-          as={'span'}
-          fontSize={'xs'}
-          opacity={pack.disabled ? 0.7 : 1}
-          color={'home.muted'}
-        >
-          {pack.version}
-        </Text>
+        {pack.version && (
+          <Text
+            as={'span'}
+            fontSize={'xs'}
+            opacity={pack.disabled ? 0.7 : 1}
+            color={'home.muted'}
+          >
+            {pack.minEngineVersion
+              ? `v${pack.version} · Bedrock ${pack.minEngineVersion.join('.')}+`
+              : pack.version}
+          </Text>
+        )}
       </button>
     </PackCard>
   );

@@ -95,10 +95,9 @@ function Landing(): JSX.Element {
                 <Box maxW={'65%'}>
                   <Text css={styles.eyebrow} mb={'4'}>{'More ways to play'}</Text>
                   <Heading as={'h2'} fontSize={{ base: '3xl', md: '4xl' }} fontWeight={'bold'} letterSpacing={'-0.04em'} mb={'4'}>{'Addons'}</Heading>
-                  <Text fontSize={'2xs'} fontWeight={'semibold'} letterSpacing={'wide'} textTransform={'uppercase'} color={'home.accent'} bg={'primary.subtle'} px={'3'} py={'1'} borderRadius={'full'} display={'inline-block'} mb={'4'}>{'Coming Soon'}</Text>
-                  <Text color={'home.muted'} lineHeight={'tall'}>{'More ways to make your world your own.'}</Text>
+                  <Text color={'home.muted'} lineHeight={'tall'}>{'Collect mob heads, decorate with mini blocks, and discover new trades.'}</Text>
                 </Box>
-                <Image src={'/assets/images/soontm.webp'} alt={''} css={styles.collectionArtwork} objectFit={'contain'} loading={'lazy'} />
+                <Image src={'/assets/images/home/mini-blocks.png'} alt={''} css={styles.collectionArtwork} htmlWidth={90} htmlHeight={90} loading={'lazy'} />
                 <Flex align={'center'} gap={'3'} mt={'8'} fontWeight={'semibold'}>
                   {'Explore Addons'}
                   <ArrowUpRight size={19} aria-hidden={'true'} />

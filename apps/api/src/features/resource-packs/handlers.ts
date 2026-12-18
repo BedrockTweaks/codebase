@@ -15,4 +15,4 @@ export const handleGetResourcePacks = async (c: Context): Promise<PacksResponse>
   });
 };
 
-export const handleCreateResourcePack = async (c: Context): Promise<GeneratedPackResult> => handleCreatePack(c, 'resource_packs', 'mcpack', assembleResourcePacks, finalizeResourcePacks);
+export const handleCreateResourcePack = async (c: Context): Promise<GeneratedPackResult> => handleCreatePack(c, 'resource_packs', assembleResourcePacks, finalizeResourcePacks);

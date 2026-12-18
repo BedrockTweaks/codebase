@@ -92,7 +92,6 @@ describe('handleCreatePack', () => {
     const result = await handleCreatePack(
       createContext(dto),
       'resource_packs',
-      'mcpack',
       assembleResourcePacks,
       finalizeResourcePacks,
     );

@@ -5,10 +5,11 @@ const MAX_MANIFEST_BYTES = 128 * 1024;
 const sectionsByModule = { resources: Section.ResourcePacks, data: Section.CraftingTweaks };
 
 export async function readPackSelection(file: File): Promise<SharedPack> {
-  const isZip = /\.zip$/i.test(file.name);
+  const isAddon = /\.mcaddon$/i.test(file.name);
+  const allowNested = isAddon || /\.zip$/i.test(file.name);
 
-  if (!isZip && !/\.mcpack$/i.test(file.name)) {
-    throw new Error('Choose a .mcpack or .zip containing a Bedrock Tweaks pack.');
+  if (!allowNested && !/\.mcpack$/i.test(file.name)) {
+    throw new Error('Choose a .mcpack, .mcaddon or .zip containing a Bedrock Tweaks pack.');
   }
 
   try {
@@ -17,7 +18,7 @@ export async function readPackSelection(file: File): Promise<SharedPack> {
 
     try {
       for await (const entry of zip.getEntriesGenerator()) {
-        const isManifest = entry.filename === 'manifest.json' || (isZip && /^[^/]+\/manifest\.json$/.test(entry.filename));
+        const isManifest = entry.filename === 'manifest.json' || (allowNested && /^[^/]+\/manifest\.json$/.test(entry.filename));
 
         if (entry.directory || !isManifest || entry.uncompressedSize > MAX_MANIFEST_BYTES) {
           continue;
@@ -40,7 +41,7 @@ export async function readPackSelection(file: File): Promise<SharedPack> {
         const json: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length)));
         const manifest = bedrockTweaksManifestSchema.safeParse(json).data;
 
-        if (!manifest) {
+        if (!manifest || (isAddon && manifest.metadata.section !== Section.Addons)) {
           continue;
         }
 
@@ -50,7 +51,9 @@ export async function readPackSelection(file: File): Promise<SharedPack> {
           .map(([id, packs]) => ({ id, packs }));
 
         if (moduleType && categories.length > 0) {
-          return { section: sectionsByModule[moduleType], name: manifest.header.name, categories };
+          const section = manifest.metadata.section ?? sectionsByModule[moduleType];
+
+          return { section, name: manifest.header.name, categories };
         }
       }
     } finally {

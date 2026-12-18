@@ -1,4 +1,4 @@
-import { Section } from '@/models';
+import { SECTION_PATH_MAP } from '@/models';
 import { readPackSelection } from '@/utils/importPack';
 import { toaster } from '@/components/Toaster';
 import type { SharedPack } from '@bt/types';
@@ -16,10 +16,10 @@ interface PackImportState {
 const PackImportContext = createContext<PackImportState | null>(null);
 const packMimeTypes = new Set([
   '', 'application/octet-stream', 'application/zip', 'application/x-zip', 'application/x-zip-compressed',
-  'application/x-minecraft', 'application/x-minecraft-pack',
+  'application/x-minecraft', 'application/x-minecraft-pack', 'application/x-minecraft-addon',
 ]);
 const multipleFiles = 'Drop one pack at a time';
-const wrongFileType = 'Choose a .mcpack or .zip file';
+const wrongFileType = 'Choose a .mcpack, .mcaddon or .zip file';
 
 function isPackDropTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[data-pack-drop-target]') !== null;
@@ -42,7 +42,7 @@ export function PackImportProvider({ children }: { children: ReactNode }): JSX.E
 
     try {
       const pack = await readPackSelection(file);
-      const to = pack.section === Section.ResourcePacks ? '/resource-packs' : '/crafting-tweaks';
+      const to = SECTION_PATH_MAP[pack.section];
       const { pathname, hash } = router.state.location;
 
       if (pathname !== to || hash) {
@@ -91,7 +91,7 @@ export function PackImportProvider({ children }: { children: ReactNode }): JSX.E
       const error = files.length > 1 ? multipleFiles : files.some(file => !packMimeTypes.has(file.type)) ? wrongFileType : undefined;
 
       transfer.dropEffect = !error && !importing.current && isPackDropTarget(event.target) ? 'copy' : 'none';
-      setDragFeedback(error ?? (importing.current ? 'Reading pack…' : 'Drop a .mcpack or .zip here'));
+      setDragFeedback(error ?? (importing.current ? 'Reading pack…' : 'Drop a .mcpack, .mcaddon or .zip here'));
     };
 
     const leave = (): void => {

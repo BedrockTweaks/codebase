@@ -21,12 +21,8 @@ import { JSX } from 'react';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
 import { OpeningBlock } from '../intro/OpeningBlock';
-import { introScript, startPlayer } from '../intro/start';
+import { introScript } from '../intro/start';
 import appCss from '../styles.css?url';
-
-if (!import.meta.env.SSR) {
-  startPlayer();
-}
 
 interface MyRouterContext {
   queryClient: QueryClient;

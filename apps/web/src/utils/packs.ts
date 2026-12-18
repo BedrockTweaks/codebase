@@ -1,4 +1,5 @@
-import { Section } from '@/models';
+import { type Category, Section } from '@/models';
+import { type Combination, maxEngineVersion, resolveAddonSelection } from '@bt/types';
 
 interface GeneratedPackName {
   prefix: string;
@@ -12,6 +13,19 @@ export const PACK_FORMAT = {
   [Section.Addons]: { prefix: 'BTAD', extension: 'mcaddon' },
   [Section.CraftingTweaks]: { prefix: 'BTCT', extension: 'mcpack' },
 } as const;
+
+/** Replacements ship in place of their inputs, so only the resolved packs set the minimum. */
+export function getAddonMinimumVersion(categories: Category[], combinations?: Combination[]): number[] {
+  const versions = new Map<string, number[] | undefined>(categories.flatMap(category =>
+    category.packs.map(pack => [`${category.id}/${pack.id}`, pack.minEngineVersion] as const),
+  ));
+  const { remaining, replacements } = resolveAddonSelection([...versions.keys()], combinations);
+
+  return maxEngineVersion([
+    ...remaining.map(path => versions.get(path)),
+    ...replacements.map(combination => combination.minEngineVersion),
+  ].filter(version => version !== undefined));
+}
 
 export function generatePackName(section: Section, inputName: string | undefined): GeneratedPackName {
   // Check if input is valid

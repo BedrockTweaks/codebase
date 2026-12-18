@@ -6,6 +6,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { getConfig } from './config';
 import { addonsApp } from './features/addons';
 import { craftingTweaksApp } from './features/crafting-tweaks';
+import { createDownloadsApp } from './features/downloads';
 import { createPackIconsApp } from './features/pack-icons';
 import { resourcePacksApp } from './features/resource-packs';
 import { initCacheDir } from './features/shared/cache';
@@ -26,6 +27,7 @@ app.route('/', addonsApp);
 app.route('/', craftingTweaksApp);
 app.route('/', versionApp);
 app.route('/', createPackIconsApp(config));
+app.route('/', createDownloadsApp(config));
 app.route('/', createSharesApp(config.sharesDir, config.sharesMaxBytes));
 
 // OpenAPI documentation

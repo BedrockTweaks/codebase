@@ -66,7 +66,10 @@ const buildExtensionMap = async (packs: PacksJSON, section: Section, config: Con
  * together from the Files repo, so a listing that has not changed cannot have
  * gained or lost an icon.
  */
-export const getPacksWithIcons = async (section: Section, config: Config): Promise<PacksJSON> => {
+export const getPacksWithIcons = async (
+  section: Exclude<Section, 'addons'>,
+  config: Config,
+): Promise<Exclude<PacksJSON, { section: 'addons' }>> => {
   const packs = await getPacks(section, config);
   const { mtimeMs } = await fs.stat(packsFilePath(section, config));
 

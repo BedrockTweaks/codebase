@@ -1,4 +1,4 @@
-import { getConfig } from '@/config';
+import { getConfig, type Config } from '@/config';
 import type { CreatePackDto, Section } from '@bt/types';
 import type { Context } from 'hono';
 import { type AssemblePackCallback, type FinalizePackCallback } from './assembly';
@@ -13,48 +13,64 @@ import {
   runExclusiveAssembly,
   saveAssemblyCache,
 } from './cache';
-import { buildStaticDownloadUrl, sanitizeFileNameSegment } from './download-url';
+import { buildStaticDownloadUrl, DOWNLOAD_EXTENSION_BY_SECTION, sanitizeFileNameSegment } from './download-url';
 import { getPacksPaths } from './generation';
 import type { GeneratedPackResult } from './responses';
 import { InvalidSelectionError } from './selection-error';
 
-type FileExtension = 'mcaddon' | 'mcpack';
+export interface AssemblyPlan {
+  packsPaths: string[];
+  revision?: string;
+  assemble: (assemblyZipPath: string) => Promise<void>;
+  finalize: (assemblyZipPath: string, outputPath: string, downloadUrl: string) => Promise<void>;
+}
 
-export const handleCreatePack = async (
+export const handleCreatePack = (
   c: Context,
-  section: Section,
-  extension: FileExtension,
+  section: Exclude<Section, 'addons'>,
   onAssemble: AssemblePackCallback,
   onFinalize: FinalizePackCallback,
+): Promise<GeneratedPackResult> => handlePackDownload(c, section, async (selection, config) => {
+  const packsPaths = await getPacksPaths(selection, section, config);
+
+  return {
+    packsPaths,
+    assemble: zipPath => onAssemble(packsPaths, zipPath, config),
+    finalize: (zipPath, outputPath, downloadUrl) => onFinalize(selection, zipPath, outputPath, downloadUrl, config),
+  };
+});
+
+export const handlePackDownload = async (
+  c: Context,
+  section: Section,
+  prepare: (selection: CreatePackDto, config: Config) => Promise<AssemblyPlan>,
 ): Promise<GeneratedPackResult> => {
   const config = getConfig();
   const createPackDto: CreatePackDto = await c.req.json();
 
   try {
-    const assemblyKey = computeAssemblyCacheKey(section, createPackDto);
-    const packsPaths = await getPacksPaths(createPackDto, section, config);
+    const { packsPaths, revision, assemble, finalize } = await prepare(createPackDto, config);
+    const assemblyKey = computeAssemblyCacheKey(section, createPackDto, revision);
+    const assemblyZipPath = getAssembledPackPath(assemblyKey, config);
 
-    let assembly = await getCachedAssembly(assemblyKey, packsPaths, section, config);
+    // Cache hits update lastAccessed, so concurrent readers also share the lookup.
+    await runExclusiveAssembly(assemblyKey, async () => {
+      const cached = await getCachedAssembly(assemblyKey, packsPaths, section, config);
 
-    if (!assembly) {
-      const assemblyZipPath = getAssembledPackPath(assemblyKey, config);
-
-      await runExclusiveAssembly(assemblyKey, async () => {
-        await onAssemble(packsPaths, assemblyZipPath, config);
+      if (!cached) {
+        await assemble(assemblyZipPath);
         await saveAssemblyCache(assemblyKey, packsPaths, config);
-      });
-
-      assembly = { zipPath: assemblyZipPath };
-    }
+      }
+    });
 
     const downloadId = generateDownloadId();
     const safeName = sanitizeFileNameSegment(createPackDto.name);
-    const filename = `${safeName}.${extension}`;
+    const filename = `${safeName}.${DOWNLOAD_EXTENSION_BY_SECTION[section]}`;
     const outputPath = await prepareDownloadPath(downloadId, filename, config);
     const forwardedProto = c.req.header('x-forwarded-proto');
     const downloadUrl = buildStaticDownloadUrl(c.req.url, section, downloadId, createPackDto.name, forwardedProto);
 
-    await onFinalize(createPackDto, assembly.zipPath, outputPath, downloadUrl, config);
+    await finalize(assemblyZipPath, outputPath, downloadUrl);
 
     // Both run after finalize so eviction cannot delete the assembly it reads.
     void evictAssemblyCacheIfNeeded(config);

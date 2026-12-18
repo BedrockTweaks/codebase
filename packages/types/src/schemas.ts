@@ -17,6 +17,8 @@ export const packSchema = z.object({
   description: z.string().optional(),
   message: messageSchema.optional(),
   version: z.string().optional(),
+  minEngineVersion: z.array(z.number()).length(3).optional(),
+  iconPath: z.string().optional(),
   incompatibilities: z.array(z.string()).optional(),
   priority: z.number().optional(),
   disabled: z.boolean().optional(),
@@ -39,18 +41,25 @@ export const categorySchema = z.object({
 export const combinationSchema = z.object({
   id: z.string(),
   combines: z.array(z.string()),
+  minEngineVersion: z.array(z.number()).length(3).optional(),
   resolvesIncompatibilities: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 
 export const deepMergeFileSchema = z.string().min(1);
 
-export const packsJSONSchema = z.object({
-  section: sectionSchema,
-  version: z.array(z.number()),
+export const addonListingSchema = z.object({
+  section: z.literal('addons'),
   categories: z.array(categorySchema),
   combinations: z.array(combinationSchema).optional(),
+});
+
+export const mergedPackListingSchema = addonListingSchema.extend({
+  section: sectionSchema.exclude(['addons']),
+  version: z.array(z.number()),
   deepMergeFiles: z.array(deepMergeFileSchema).optional(),
 });
+
+export const packsJSONSchema = z.discriminatedUnion('section', [mergedPackListingSchema, addonListingSchema]);
 
 export const categorySelectionSchema = z.object({
   id: z.string(),
@@ -70,6 +79,7 @@ export const bedrockTweaksManifestSchema = z.object({
   header: z.object({ name: z.string().min(1) }),
   modules: z.array(z.object({ type: z.string() })),
   metadata: z.object({
+    section: sectionSchema.optional(),
     generated_with: z.object({ bedrock_tweaks: z.array(z.string()).min(1) }),
     selected_packs: z.record(z.string(), z.array(z.string())),
   }),

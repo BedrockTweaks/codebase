@@ -53,7 +53,7 @@ export const getRealPaths = (categories: Category[], combinations: Combination[]
 
 export const getPacksPaths = async (
   createPackDto: CreatePackDto,
-  section: Section,
+  section: Exclude<Section, 'addons'>,
   config: Config,
 ): Promise<string[]> => {
   const catalog = await getPacks(section, config);
@@ -67,7 +67,7 @@ export const getPacksPaths = async (
  * than failing on the first, so one response tells the client everything that
  * drifted after a packs.json update.
  */
-const convertToCategories = (
+export const convertToCategories = (
   createPackDto: CreatePackDto,
   packsJSON: PacksJSON,
 ): Category[] => {

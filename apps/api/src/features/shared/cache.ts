@@ -18,7 +18,8 @@ const getCacheDir = (config: Config): string =>
   config.cacheDir ?? join(tmpdir(), 'bedrock-tweaks-cache');
 
 const getAssemblyCacheDir = (config: Config): string => join(getCacheDir(config), 'cache');
-const getDownloadsDir = (config: Config): string => config.downloadsDir ?? join(getCacheDir(config), 'downloads');
+
+export const getDownloadsDir = (config: Config): string => config.downloadsDir ?? join(getCacheDir(config), 'downloads');
 
 const getCacheMaxBytes = (config: Config): number =>
   config.cacheMaxBytes ?? 4 * 1024 * 1024 * 1024; // 4GB
@@ -83,12 +84,13 @@ export const initCacheDir = async (config: Config): Promise<void> => {
   }
 };
 
-export const computeAssemblyCacheKey = (section: Section, createPackDto: CreatePackDto): string => {
+export const computeAssemblyCacheKey = (section: Section, createPackDto: CreatePackDto, revision?: string): string => {
   // Serialising the whole selection keeps the ids delimited. Hashing them as
   // bare concatenated strings let different selections collide onto one key,
   // which served the wrong zip (`ab` + `c` hashed the same as `a` + `bc`).
   const selection = {
     section,
+    revision,
     categories: [...createPackDto.categories]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map(category => ({

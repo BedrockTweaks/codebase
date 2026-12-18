@@ -1,10 +1,10 @@
 import { usePackConflicts, usePackName, usePackSelectionActions, useSelectedPacks } from '@/contexts/PackSelectionContext';
 import { usePackImport } from '@/contexts/PackImportContext';
 import { useCreateShare } from '@/hooks/api/useSharedPacks';
-import { CategorySelection, DownloadRequest, SECTION_NAME_MAP } from '@/models';
+import { CategorySelection, DownloadRequest, Section, SECTION_NAME_MAP } from '@/models';
 import { Button, Input } from '@/theming/components';
 import { catalogSlotRecipe } from '@/theming/components/catalog';
-import { generatePackName, resolveDownloadFileName } from '@/utils/packs';
+import { generatePackName, getAddonMinimumVersion, resolveDownloadFileName } from '@/utils/packs';
 import {
   Box,
   CloseButton,
@@ -14,7 +14,7 @@ import {
   useSlotRecipe,
   VStack,
 } from '@chakra-ui/react';
-import type { GeneratedPackResponse } from '@bt/types';
+import type { Combination, GeneratedPackResponse } from '@bt/types';
 import { UseMutationResult } from '@tanstack/react-query';
 import { JSX, useMemo, useRef, useState } from 'react';
 import { FileUp, Link2 } from 'lucide-react';
@@ -22,12 +22,13 @@ import { BisectHostingBanner } from './BisectHostingBanner';
 import { toaster } from '../Toaster';
 
 interface SelectedPacksProps {
-  compatibleVersions: number[];
+  compatibleVersions?: number[];
+  combinations?: Combination[];
   onDownload: UseMutationResult<GeneratedPackResponse, Error, DownloadRequest>;
   onClose?: () => void;
 }
 
-export function SelectedPacks({ compatibleVersions, onDownload, onClose }: SelectedPacksProps): JSX.Element {
+export function SelectedPacks({ compatibleVersions, combinations, onDownload, onClose }: SelectedPacksProps): JSX.Element {
   const { packName, setPackName } = usePackName();
   const [shareFallback, setShareFallback] = useState<{ url: string; name: typeof packName; selection: ReturnType<typeof useSelectedPacks> }>();
   const [isSharing, setIsSharing] = useState(false);
@@ -37,11 +38,13 @@ export function SelectedPacks({ compatibleVersions, onDownload, onClose }: Selec
   const dropFeedback = onClose ? undefined : dragFeedback;
 
   const { section, togglePack } = usePackSelectionActions();
+  const itemName = section === Section.Addons ? 'addon' : 'tweak';
   const selectionTitle = `Your ${SECTION_NAME_MAP[section]}`;
   const selectedPacks = useSelectedPacks();
   const shareUrl = shareFallback?.selection === selectedPacks && shareFallback.name === packName ? shareFallback.url : undefined;
   const { hasConflicts, warningsByPack } = usePackConflicts();
   const selectedCount = selectedPacks.reduce((count, category) => count + category.packs.length, 0);
+  const minimumVersion = section === Section.Addons ? getAddonMinimumVersion(selectedPacks, combinations) : compatibleVersions;
   const recipe = useSlotRecipe({ recipe: catalogSlotRecipe });
   const styles = recipe();
 
@@ -134,7 +137,7 @@ export function SelectedPacks({ compatibleVersions, onDownload, onClose }: Selec
           <Box>
             <Heading as={'h2'} size={'md'}>{selectionTitle}</Heading>
             <Text color={'home.muted'} fontSize={'sm'} mt={'1'} aria-live={'polite'}>
-              {`${selectedCount} ${selectedCount === 1 ? 'tweak' : 'tweaks'} selected`}
+              {`${selectedCount} ${itemName}${selectedCount === 1 ? '' : 's'} selected`}
             </Text>
           </Box>
           {onClose && (
@@ -149,14 +152,16 @@ export function SelectedPacks({ compatibleVersions, onDownload, onClose }: Selec
         <Box css={styles.selectionBody}>
           {hasConflicts && (
             <Box role={'status'} mb={'4'} fontSize={'sm'} color={'status.warn'}>
-              <Text fontWeight={'semibold'}>{'Incompatible tweaks'}</Text>
-              <Text>{'Remove a conflicting tweak to download.'}</Text>
+              <Text fontWeight={'semibold'}>{`Incompatible ${itemName}s`}</Text>
+              <Text>{`Remove a conflicting ${itemName} to download.`}</Text>
             </Box>
           )}
           {!selectedPacks.length
             ? (
                 <Text color={'home.muted'} fontSize={'sm'} lineHeight={'tall'}>
-                  {'Select the tweaks you like. They will appear here, ready to download together.'}
+                  {section === Section.Addons
+                    ? 'Select addons to download them and their required packs in one .mcaddon file.'
+                    : 'Select the tweaks you like. They will appear here, ready to download together.'}
                 </Text>
               )
             : (
@@ -220,9 +225,11 @@ export function SelectedPacks({ compatibleVersions, onDownload, onClose }: Selec
             variant={'outline'}
           />
 
-          <Text color={'home.muted'} fontSize={'xs'}>
-            {`For Minecraft Bedrock ${compatibleVersions.join('.')}+`}
-          </Text>
+          {minimumVersion && minimumVersion.length > 0 && (
+            <Text color={'home.muted'} fontSize={'xs'}>
+              {`For Minecraft Bedrock ${minimumVersion.join('.')}+`}
+            </Text>
+          )}
 
           <Button
             variant={'solid'}
@@ -237,7 +244,7 @@ export function SelectedPacks({ compatibleVersions, onDownload, onClose }: Selec
           <input
             ref={fileInput}
             type={'file'}
-            accept={'.mcpack,.zip'}
+            accept={'.mcpack,.mcaddon,.zip'}
             aria-label={'Choose a Bedrock Tweaks pack file'}
             hidden
             onChange={(event) => {

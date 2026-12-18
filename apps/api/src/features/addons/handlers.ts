@@ -1,18 +1,27 @@
 import { getConfig } from '@/config';
 import type { Context } from 'hono';
-import { handleCreatePack } from '../shared/create-pack';
+import { handlePackDownload } from '../shared/create-pack';
 import { PACK_LISTING_CACHE_CONTROL } from '../shared/listing';
-import { getPacksWithIcons } from '../shared/pack-icons';
-import type { GeneratedPackResult, PacksResponse } from '../shared/responses';
-import { assembleAddons, finalizeAddons } from './assembly';
+import type { AddonsResponse, GeneratedPackResult } from '../shared/responses';
+import { prepareAddons } from './assembly';
+import { getAddonCatalog } from './catalog';
 
-export const handleGetAddons = async (c: Context): Promise<PacksResponse> => {
-  const config = getConfig();
-  const packs = await getPacksWithIcons('addons', config);
+export const handleGetAddons = async (c: Context): Promise<AddonsResponse> => {
+  try {
+    const config = getConfig();
+    const { listing } = await getAddonCatalog(config);
 
-  return c.json(packs, 200, {
-    'Cache-Control': PACK_LISTING_CACHE_CONTROL,
-  });
+    return c.json(listing, 200, {
+      'Cache-Control': config.production ? PACK_LISTING_CACHE_CONTROL : 'no-store',
+    });
+  } catch (error) {
+    console.error('Failed to load add-on catalog:', error);
+
+    return c.json({
+      message: 'Add-ons are temporarily unavailable. Please try again later.',
+      statusCode: 503,
+    }, 503, { 'Cache-Control': 'no-store' });
+  }
 };
 
-export const handleCreateAddon = async (c: Context): Promise<GeneratedPackResult> => handleCreatePack(c, 'addons', 'mcaddon', assembleAddons, finalizeAddons);
+export const handleCreateAddon = async (c: Context): Promise<GeneratedPackResult> => handlePackDownload(c, 'addons', prepareAddons);

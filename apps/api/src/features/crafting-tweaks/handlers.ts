@@ -15,4 +15,4 @@ export const handleGetCraftingTweaks = async (c: Context): Promise<PacksResponse
   });
 };
 
-export const handleCreateCraftingTweak = async (c: Context): Promise<GeneratedPackResult> => handleCreatePack(c, 'crafting_tweaks', 'mcpack', assembleCraftingTweaks, finalizeCraftingTweaks);
+export const handleCreateCraftingTweak = async (c: Context): Promise<GeneratedPackResult> => handleCreatePack(c, 'crafting_tweaks', assembleCraftingTweaks, finalizeCraftingTweaks);

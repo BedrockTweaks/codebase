@@ -1,6 +1,6 @@
 import type { Section } from '@bt/types';
 
-const DOWNLOAD_EXTENSION_BY_SECTION: Record<Section, string> = {
+export const DOWNLOAD_EXTENSION_BY_SECTION: Record<Section, string> = {
   addons: 'mcaddon',
   crafting_tweaks: 'mcpack',
   resource_packs: 'mcpack',
