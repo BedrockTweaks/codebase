@@ -3,7 +3,6 @@ import { AdSlotPlaceholder } from '@/components/AdSlotPlaceholder';
 import { SectionPageFooter, SectionPageLayout, SectionPageShell } from '@/components/pack-selection';
 import { ADSENSE_CONFIG } from '@/config/adsense';
 import { craftingTweaksQueryOptions, useCraftingTweaks, useDownloadCraftingTweaks } from '@/hooks/api/useCraftingTweaks';
-import { Box } from '@chakra-ui/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { JSX } from 'react';
 
@@ -25,20 +24,16 @@ function CraftingTweaks(): JSX.Element {
 
   return (
     <SectionPageShell section={data.section}>
-      <Box mb={'8'}>
-        <AdSlotPlaceholder placement={'craftingTweaksTop'} format={'responsive'}>
-          <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksTop} responsive={true} />
-        </AdSlotPlaceholder>
-      </Box>
+      <AdSlotPlaceholder placement={'craftingTweaksTop'} format={'responsive'}>
+        <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksTop} responsive={true} />
+      </AdSlotPlaceholder>
       <SectionPageLayout
         data={data}
         downloadMutation={downloadMutation}
       />
-      <Box mt={'8'}>
-        <AdSlotPlaceholder placement={'craftingTweaksBottom'} format={'responsive'}>
-          <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksBottom} responsive={true} />
-        </AdSlotPlaceholder>
-      </Box>
+      <AdSlotPlaceholder placement={'craftingTweaksBottom'} format={'responsive'}>
+        <AdSense slot={ADSENSE_CONFIG.slots.craftingTweaksBottom} responsive={true} />
+      </AdSlotPlaceholder>
       <SectionPageFooter />
     </SectionPageShell>
   );

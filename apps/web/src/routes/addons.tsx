@@ -3,7 +3,6 @@ import { AdSlotPlaceholder } from '@/components/AdSlotPlaceholder';
 import { SectionPageFooter, SectionPageLayout, SectionPageShell } from '@/components/pack-selection';
 import { ADSENSE_CONFIG } from '@/config/adsense';
 import { addonsQueryOptions, useAddons, useDownloadAddons } from '@/hooks/api/useAddons';
-import { Box } from '@chakra-ui/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { JSX } from 'react';
 
@@ -25,20 +24,16 @@ function Addons(): JSX.Element {
 
   return (
     <SectionPageShell section={data.section}>
-      <Box mb={'8'}>
-        <AdSlotPlaceholder placement={'addonsTop'} format={'responsive'}>
-          <AdSense slot={ADSENSE_CONFIG.slots.addonsTop} responsive={true} />
-        </AdSlotPlaceholder>
-      </Box>
+      <AdSlotPlaceholder placement={'addonsTop'} format={'responsive'}>
+        <AdSense slot={ADSENSE_CONFIG.slots.addonsTop} responsive={true} />
+      </AdSlotPlaceholder>
       <SectionPageLayout
         data={data}
         downloadMutation={downloadMutation}
       />
-      <Box mt={'8'}>
-        <AdSlotPlaceholder placement={'addonsBottom'} format={'responsive'}>
-          <AdSense slot={ADSENSE_CONFIG.slots.addonsBottom} responsive={true} />
-        </AdSlotPlaceholder>
-      </Box>
+      <AdSlotPlaceholder placement={'addonsBottom'} format={'responsive'}>
+        <AdSense slot={ADSENSE_CONFIG.slots.addonsBottom} responsive={true} />
+      </AdSlotPlaceholder>
       <SectionPageFooter />
     </SectionPageShell>
   );

@@ -64,6 +64,8 @@ export const adSlotRecipe = defineSlotRecipe({
         viewport: { w: '160px', h: '600px' },
       },
       responsive: {
+        // AdSense can set the outer slot's height to zero while the placeholder is visible.
+        root: { minH: 'min-content', my: '8' },
         viewport: { w: 'full', minH: '280px' },
       },
     },

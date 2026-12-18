@@ -1,5 +1,5 @@
 import { system } from '@/theming';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ChakraProvider, createSystem } from '@chakra-ui/react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdSlotPlaceholder } from './AdSlotPlaceholder';
@@ -7,6 +7,31 @@ import { AdSlotPlaceholder } from './AdSlotPlaceholder';
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+it('keeps the responsive slot as tall as its placeholder when AdSense collapses it', () => {
+  // jsdom's computed styles omit rules inside CSS cascade layers.
+  const theme = createSystem(system._config, { disableLayers: true });
+
+  render(
+    <ChakraProvider value={theme}>
+      <AdSlotPlaceholder placement={'craftingTweaksBottom'} format={'responsive'}>
+        <ins data-ad-status={'unfilled'} />
+      </AdSlotPlaceholder>
+    </ChakraProvider>,
+  );
+
+  const slot = screen.getByRole('complementary', { name: 'Advertisement' });
+  const viewport = slot.firstElementChild;
+
+  if (!(viewport instanceof HTMLElement)) {
+    throw new Error('Missing ad viewport');
+  }
+
+  slot.style.height = '0px';
+  viewport.style.height = '0px';
+  expect(getComputedStyle(viewport).minHeight).toBe('280px');
+  expect(getComputedStyle(slot).minHeight).toBe('min-content');
 });
 
 it('removes the ad frame only while a filled creative can be displayed', async () => {

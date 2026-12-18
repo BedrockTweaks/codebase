@@ -7,7 +7,6 @@ import {
   useDownloadResourcePacks,
   useResourcePacks,
 } from '@/hooks/api/useResourcePacks';
-import { Box } from '@chakra-ui/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { JSX } from 'react';
 
@@ -29,20 +28,16 @@ function ResourcePacks(): JSX.Element {
 
   return (
     <SectionPageShell section={data.section}>
-      <Box mb={'8'}>
-        <AdSlotPlaceholder placement={'resourcePacksTop'} format={'responsive'}>
-          <AdSense slot={ADSENSE_CONFIG.slots.resourcePacksTop} responsive={true} />
-        </AdSlotPlaceholder>
-      </Box>
+      <AdSlotPlaceholder placement={'resourcePacksTop'} format={'responsive'}>
+        <AdSense slot={ADSENSE_CONFIG.slots.resourcePacksTop} responsive={true} />
+      </AdSlotPlaceholder>
       <SectionPageLayout
         data={data}
         downloadMutation={downloadMutation}
       />
-      <Box mt={'8'}>
-        <AdSlotPlaceholder placement={'resourcePacksBottom'} format={'responsive'}>
-          <AdSense slot={ADSENSE_CONFIG.slots.resourcePacksBottom} responsive={true} />
-        </AdSlotPlaceholder>
-      </Box>
+      <AdSlotPlaceholder placement={'resourcePacksBottom'} format={'responsive'}>
+        <AdSense slot={ADSENSE_CONFIG.slots.resourcePacksBottom} responsive={true} />
+      </AdSlotPlaceholder>
       <SectionPageFooter />
     </SectionPageShell>
   );
