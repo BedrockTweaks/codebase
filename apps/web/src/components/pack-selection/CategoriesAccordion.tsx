@@ -107,7 +107,10 @@ function PackGrid({ categoryId, packs, eager }: PackGridProps): JSX.Element {
 
   return (
     <Grid
-      templateColumns={'repeat(auto-fill, minmax(min(100%, 140px), 1fr))'}
+      templateColumns={{
+        base: 'repeat(auto-fill, minmax(min(100%, 140px), 1fr))',
+        xl: 'repeat(6, minmax(0, 1fr))',
+      }}
       gap={'3'}
     >
       {packs.map(pack => (
