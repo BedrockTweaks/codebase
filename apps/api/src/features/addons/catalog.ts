@@ -15,6 +15,7 @@ export interface ResolvedAddons {
   packs: ResolvedPack[];
   minEngineVersion: number[];
   combinations: string[];
+  selectedPacks: ResolvedPack[];
 }
 
 export interface AddonCatalog {
@@ -132,6 +133,7 @@ export async function getAddonCatalog(config: Config): Promise<AddonCatalog> {
       packs,
       minEngineVersion: maxEngineVersion(packs.map(pack => pack.minEngineVersion)),
       combinations,
+      selectedPacks: [...new Set(paths)].sort().map(index.get),
     };
   }
 

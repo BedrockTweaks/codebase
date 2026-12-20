@@ -1,11 +1,12 @@
 import { getConfig } from '@/config';
 import { addonListingSchema, generatedPackResponseSchema, type CreatePackDto } from '@bt/types';
 import AdmZip from 'adm-zip';
-import { mkdir, mkdtemp, readdir, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { computeAssemblyCacheKey, getAssembledPackPath, initCacheDir } from '../shared/cache';
+import { getDownloadAnalyticsDir } from '../shared/download-analytics';
 import { prepareAddons } from './assembly';
 import { addonsApp } from './index';
 
@@ -65,6 +66,8 @@ describe('add-on downloads', () => {
   };
 
   const cachedZips = async (): Promise<string[]> => (await readdir(cacheDir)).filter(file => file.endsWith('.zip'));
+  const analytics = async (): Promise<unknown[]> => (await readFile(join(getDownloadAnalyticsDir(getConfig()), 'generated.jsonl'), 'utf8'))
+    .trim().split('\n').map(line => JSON.parse(line));
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'bt-addons-'));
@@ -187,11 +190,38 @@ describe('add-on downloads', () => {
     expect(await cachedZips()).toEqual(beforeZips);
     expect((await stat(cachedPath)).mtimeMs).toBe(before.mtimeMs);
     expect(new AdmZip(cachedPath).getEntry('BedrockTweaks/manifest.json')).toBeNull();
+
+    const records = await analytics();
+
+    for (const { url } of [first, second]) {
+      const [downloadId, filename] = new URL(url).pathname.split('/').slice(-2);
+      const { size } = await stat(join(downloadsDir, downloadId, filename));
+      const matches = records.filter(record => record && typeof record === 'object' && 'downloadId' in record && record.downloadId === downloadId);
+
+      expect(matches).toEqual([expect.objectContaining({
+        schemaVersion: 1,
+        downloadId,
+        section: 'addons',
+        selectedPacks: [
+          expect.objectContaining({ id: 'utility/tools/counter_bp', ...counter, dependencies: [ui] }),
+          expect.objectContaining({ id: 'utility/tools/timer_bp', ...timer, dependencies: [ui] }),
+        ],
+        combinations: [],
+        minEngineVersion: [1, 21, 80],
+        revision,
+        sizeBytes: size,
+        includedPacks: expect.arrayContaining([
+          expect.objectContaining({ id: 'utility/tools/timer_bp', ...timer, kind: 'behavior', dependencies: [ui] }),
+          expect.objectContaining({ id: 'utility/tools/counter_bp', ...counter, kind: 'behavior', dependencies: [ui] }),
+          expect.objectContaining({ id: 'dependencies/ui.mcpack', ...ui, kind: 'resource', dependencies: [] }),
+        ]),
+      })]);
+    }
   });
 
   it('ships a combination instead of its inputs and preserves the original choices for import', async () => {
     const packs = ['tools/timer_bp', 'tools/extra_bp'];
-    const { zip } = await download('Combined', [{ id: 'utility', packs }]);
+    const { zip, url } = await download('Combined', [{ id: 'utility', packs }]);
     const manifest = JSON.parse(zip.readAsText('BedrockTweaks/manifest.json'));
 
     expect(manifest.metadata.selected_packs).toEqual({ utility: packs, combinations: ['utility/tools/bundle_bp'] });
@@ -199,14 +229,26 @@ describe('add-on downloads', () => {
     expect(zip.readAsText('bundle_bp/bundle_bp.brpak')).toBe('bundle_bp');
     expect(zip.getEntry('timer_bp/timer_bp.brpak')).toBeNull();
     expect(zip.getEntry('extra_bp/extra_bp.brpak')).toBeNull();
+    expect(await analytics()).toContainEqual(expect.objectContaining({
+      downloadId: new URL(url).pathname.split('/').at(-2),
+      selectedPacks: [
+        expect.objectContaining({ id: 'utility/tools/extra_bp', ...extra, dependencies: [ui] }),
+        expect.objectContaining({ id: 'utility/tools/timer_bp', ...timer, dependencies: [ui] }),
+      ],
+      combinations: ['utility/tools/bundle_bp'],
+      includedPacks: [
+        expect.objectContaining({ id: 'utility/tools/bundle_bp', ...bundle, dependencies: [ui] }),
+        expect.objectContaining({ id: 'dependencies/ui.mcpack', ...ui }),
+      ],
+    }));
   });
 
   it('rejects unknown selections before creating a cache entry or a download', async () => {
-    const before = [await cachedZips(), await readdir(downloadsDir)];
+    const before = [await cachedZips(), await readdir(downloadsDir), await analytics()];
     const response = await request({ name: 'Invalid', categories: [{ id: 'utility', packs: ['tools/none'] }] });
 
     expect(response.status).toBe(400);
-    expect([await cachedZips(), await readdir(downloadsDir)]).toEqual(before);
+    expect([await cachedZips(), await readdir(downloadsDir), await analytics()]).toEqual(before);
   });
 
   it('rejects a dependency replaced between indexing and assembly', async () => {

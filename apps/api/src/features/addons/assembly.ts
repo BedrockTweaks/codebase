@@ -6,18 +6,27 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { AssemblyPlan } from '../shared/create-pack';
+import type { DownloadPack } from '../shared/download-analytics';
 import { generateManifest } from '../shared/metadata';
 import { finalizeZipToFile, writeZipToFile } from '../shared/zip';
-import { getAddonCatalog } from './catalog';
+import { getAddonCatalog, type ResolvedPack } from './catalog';
+
+const describePack = ({ id, uuid, version, kind, minEngineVersion, dependencies }: ResolvedPack): DownloadPack => ({
+  id, uuid, version, kind, minEngineVersion, dependencies,
+});
 
 export const prepareAddons = async (selection: CreatePackDto, config: Config): Promise<AssemblyPlan> => {
   const catalog = await getAddonCatalog(config);
-  const { packs, minEngineVersion, combinations } = catalog.resolve(selection);
+  const { packs, minEngineVersion, combinations, selectedPacks } = catalog.resolve(selection);
   const root = join(config.storageUrl, 'addons');
 
   return {
     revision: catalog.revision,
+    selectedPacks: selectedPacks.map(describePack),
+    combinations,
+    minEngineVersion,
     packsPaths: packs.map(pack => relative(root, pack.directory)),
+    includedPacks: packs.map(describePack),
     assemble: async (assemblyZipPath): Promise<void> => {
       const zip = new ZipArchive({ store: true });
 

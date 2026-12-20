@@ -152,7 +152,7 @@ jobs:
 
       - name: Zip API artifact
         working-directory: apps/api
-        run: zip -r ../../bedrock_tweaks_api_${{ github.run_id }}_${{ github.run_attempt }}.zip .output assets
+        run: zip -r ../../bedrock_tweaks_api_${{ github.run_id }}_${{ github.run_attempt }}.zip .output assets apache
 
       - name: Upload API artifact to server
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
@@ -220,6 +220,7 @@ jobs:
             # Ensure cache/download directories exist and are writable by the service user
             mkdir -p "$CACHE_DIR" "$DOWNLOADS_DIR"
             chown -R bedrock_tweaks:bedrock_tweaks "$CACHE_DIR" "$DOWNLOADS_DIR"
+            install -d -m 0750 -o bedrock_tweaks -g bedrock_tweaks "${DOWNLOADS_DIR%/}-analytics"
             if [ -n "$SHARES_DIR" ]; then
               install -d -m 0750 -o bedrock_tweaks -g bedrock_tweaks "$SHARES_DIR"
             fi

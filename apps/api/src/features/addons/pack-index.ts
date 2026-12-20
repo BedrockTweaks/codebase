@@ -25,6 +25,7 @@ const manifestSchema = z.object({
 });
 
 export interface ResolvedPack {
+  id: string;
   uuid: string;
   version: string;
   name: string;
@@ -33,18 +34,19 @@ export interface ResolvedPack {
   folder: string;
   source: { type: 'brpak'; archives: string[] } | { type: 'mcpack'; filename: string };
   digest: string;
+  minEngineVersion: number[];
+  dependencies: z.infer<typeof packDependency>[];
 }
 
 interface BuiltPack extends ResolvedPack {
   description?: string;
-  minEngineVersion: number[];
-  dependencies: z.infer<typeof packDependency>[];
   iconPath?: string;
   iconExtension?: IconExtension;
 }
 
 interface PackIndex {
   revision: string;
+  get: (path: string) => BuiltPack;
   resolve: (paths: Iterable<string>) => BuiltPack[];
 }
 
@@ -83,7 +85,7 @@ async function archiveDigest(file: string): Promise<string> {
   return digest;
 }
 
-function packDetails(json: string, folder: string): Omit<BuiltPack, 'directory' | 'source' | 'digest'> {
+function packDetails(json: string, folder: string): Omit<BuiltPack, 'id' | 'directory' | 'source' | 'digest'> {
   const { header, dependencies, modules } = manifestSchema.parse(JSON.parse(json));
   const resource = modules.some(module => module.type === 'resources');
   const behavior = modules.some(module => module.type === 'data' || module.type === 'script');
@@ -128,6 +130,7 @@ async function readPack(root: string, project: string, folder: string): Promise<
 
   return {
     ...packDetails(json, folder),
+    id: `${project.slice('files/'.length)}/${folder}`,
     directory,
     source: { type: 'brpak', archives },
     digest: hash.digest('hex'),
@@ -167,6 +170,7 @@ async function readSharedPack(directory: string, filename: string): Promise<Buil
 
   const pack: BuiltPack = {
     ...packDetails(manifest, filename.slice(0, -'.mcpack'.length)),
+    id: `dependencies/${filename}`,
     directory,
     source: { type: 'mcpack', filename },
     digest: createHash('sha256').update(bytes).digest('hex'),
@@ -222,6 +226,16 @@ export async function readPackIndex(root: string, projects: Set<string>, source:
     hash.update(path).update(pack.digest);
   }
 
+  function get(path: string): BuiltPack {
+    const pack = byPath.get(`files/${path}`);
+
+    if (!pack) {
+      throw new Error(`Missing add-on build for ${path}`);
+    }
+
+    return pack;
+  }
+
   function resolve(paths: Iterable<string>): BuiltPack[] {
     const selected = new Map<string, BuiltPack>();
     const folders = new Set(['bedrocktweaks']);
@@ -253,17 +267,11 @@ export async function readPackIndex(root: string, projects: Set<string>, source:
     }
 
     for (const path of paths) {
-      const pack = byPath.get(`files/${path}`);
-
-      if (!pack) {
-        throw new Error(`Missing add-on build for ${path}`);
-      }
-
-      add(pack);
+      add(get(path));
     }
 
     return [...selected.values()];
   }
 
-  return { revision: hash.digest('hex'), resolve };
+  return { revision: hash.digest('hex'), get, resolve };
 }

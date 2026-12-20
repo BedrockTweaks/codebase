@@ -22,7 +22,7 @@ const packsJSON: PacksJSON = {
       id: 'aesthetic',
       name: 'Aesthetic',
       packs: [
-        { id: 'alex_zombies', name: 'Alex Zombies' },
+        { id: 'alex_zombies', name: 'Alex Zombies', version: '1.2.3' },
         { id: 'ari_zombies', name: 'Ari Zombies' },
         { id: 'broken_zombies', name: 'Broken Zombies', disabled: true },
       ],
@@ -184,11 +184,26 @@ describe('handleCreatePack', () => {
   it('returns a download url for the generated pack', async () => {
     const [downloadId] = await fs.readdir(downloadsDir);
 
-    expect(await generate()).toEqual({
+    const response = await generate();
+
+    expect(response).toEqual({
       downloadUrl: expect.stringMatching(/^http:\/\/localhost:8000\/download\/[0-9a-f-]{36}\/My-Zombie-Pack\.mcpack$/),
       packName: 'My Zombie Pack',
     });
     expect(downloadId).toBeDefined();
+
+    const records = (await fs.readFile(join(`${downloadsDir}-analytics`, 'generated.jsonl'), 'utf8'))
+      .trim().split('\n').map(line => JSON.parse(line));
+
+    expect(records).toContainEqual(expect.objectContaining({
+      schemaVersion: 1,
+      downloadId: new URL(response.downloadUrl).pathname.split('/').at(-2),
+      section: 'resource_packs',
+      selectedPacks: [{ id: 'aesthetic/alex_zombies', version: '1.2.3' }, { id: 'aesthetic/ari_zombies' }],
+      includedPacks: [{ id: 'aesthetic/alex_zombies', version: '1.2.3' }, { id: 'aesthetic/ari_zombies' }],
+      combinations: [],
+      minEngineVersion: [1, 21, 0],
+    }));
   });
 
   it('writes every entry of the downloadable pack exactly once', async () => {
@@ -369,6 +384,16 @@ describe('handleCreatePack', () => {
     const pack = new AdmZip(join(downloadsDir, ...downloadPath));
 
     expect(pack.readAsText('textures/ui/heart.png')).toBe('combined');
+
+    const records = (await fs.readFile(join(`${downloadsDir}-analytics`, 'generated.jsonl'), 'utf8'))
+      .trim().split('\n').map(line => JSON.parse(line));
+
+    expect(records).toContainEqual(expect.objectContaining({
+      downloadId: downloadPath[0],
+      selectedPacks: [{ id: 'aesthetic/alex_zombies', version: '1.2.3' }, { id: 'hearts/red' }],
+      includedPacks: [{ id: 'extras/red_alex' }, { id: 'aesthetic/alex_zombies', version: '1.2.3' }, { id: 'hearts/red' }],
+      combinations: ['extras/red_alex'],
+    }));
   });
 
   it('rejects a category conflict in either request order until the whole combination is selected', async () => {

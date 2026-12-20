@@ -8,10 +8,11 @@ import type {
   Section,
 } from '@bt/types';
 import { findPackConflicts, getExclusiveCategoryRoots, getPackConflictRules } from '@bt/types';
+import type { DownloadContents, DownloadPack } from './download-analytics';
 import { getPacks } from './listing';
 import { InvalidSelectionError } from './selection-error';
 
-export const getRealPaths = (categories: Category[], combinations: Combination[] = []): string[] => {
+const getRealPaths = (categories: Category[], combinations: Combination[] = []): { packsPaths: string[]; combinations: string[] } => {
   const finalPaths: string[] = [];
 
   // Collect all packs from all categories with their full paths and priorities
@@ -48,18 +49,39 @@ export const getRealPaths = (categories: Category[], combinations: Combination[]
   // Add all sorted packs to the final paths
   finalPaths.push(...sortedPackPaths);
 
-  return finalPaths;
+  return { packsPaths: finalPaths, combinations: combinationPaths };
 };
 
-export const getPacksPaths = async (
+const getSelectedPacks = (categories: Category[]): DownloadPack[] => {
+  const packs = new Map<string, DownloadPack>();
+
+  for (const category of categories) {
+    for (const pack of category.packs) {
+      const id = `${category.id}/${pack.id}`;
+
+      packs.set(id, { id, version: pack.version });
+    }
+  }
+
+  return [...packs.values()].sort((a, b) => a.id.localeCompare(b.id));
+};
+
+export const getMergedPackSelection = async (
   createPackDto: CreatePackDto,
   section: Exclude<Section, 'addons'>,
   config: Config,
-): Promise<string[]> => {
+): Promise<DownloadContents & { packsPaths: string[] }> => {
   const catalog = await getPacks(section, config);
   const categories = convertToCategories(createPackDto, catalog);
+  const resolved = getRealPaths(categories, catalog.combinations);
+  const selectedPacks = getSelectedPacks(categories);
 
-  return getRealPaths(categories, catalog.combinations);
+  return {
+    ...resolved,
+    selectedPacks,
+    includedPacks: [...resolved.combinations.map(id => ({ id })), ...selectedPacks],
+    minEngineVersion: catalog.version,
+  };
 };
 
 /**

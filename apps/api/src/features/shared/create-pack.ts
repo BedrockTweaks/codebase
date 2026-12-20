@@ -14,13 +14,13 @@ import {
   saveAssemblyCache,
 } from './cache';
 import { buildStaticDownloadUrl, DOWNLOAD_EXTENSION_BY_SECTION, sanitizeFileNameSegment } from './download-url';
-import { getPacksPaths } from './generation';
+import { recordGeneratedDownload, type DownloadContents } from './download-analytics';
+import { getMergedPackSelection } from './generation';
 import type { GeneratedPackResult } from './responses';
 import { InvalidSelectionError } from './selection-error';
 
-export interface AssemblyPlan {
+export interface AssemblyPlan extends DownloadContents {
   packsPaths: string[];
-  revision?: string;
   assemble: (assemblyZipPath: string) => Promise<void>;
   finalize: (assemblyZipPath: string, outputPath: string, downloadUrl: string) => Promise<void>;
 }
@@ -31,11 +31,11 @@ export const handleCreatePack = (
   onAssemble: AssemblePackCallback,
   onFinalize: FinalizePackCallback,
 ): Promise<GeneratedPackResult> => handlePackDownload(c, section, async (selection, config) => {
-  const packsPaths = await getPacksPaths(selection, section, config);
+  const resolved = await getMergedPackSelection(selection, section, config);
 
   return {
-    packsPaths,
-    assemble: zipPath => onAssemble(packsPaths, zipPath, config),
+    ...resolved,
+    assemble: zipPath => onAssemble(resolved.packsPaths, zipPath, config),
     finalize: (zipPath, outputPath, downloadUrl) => onFinalize(selection, zipPath, outputPath, downloadUrl, config),
   };
 });
@@ -49,7 +49,7 @@ export const handlePackDownload = async (
   const createPackDto: CreatePackDto = await c.req.json();
 
   try {
-    const { packsPaths, revision, assemble, finalize } = await prepare(createPackDto, config);
+    const { packsPaths, selectedPacks, includedPacks, combinations, minEngineVersion, revision, assemble, finalize } = await prepare(createPackDto, config);
     const assemblyKey = computeAssemblyCacheKey(section, createPackDto, revision);
     const assemblyZipPath = getAssembledPackPath(assemblyKey, config);
 
@@ -71,6 +71,16 @@ export const handlePackDownload = async (
     const downloadUrl = buildStaticDownloadUrl(c.req.url, section, downloadId, createPackDto.name, forwardedProto);
 
     await finalize(assemblyZipPath, outputPath, downloadUrl);
+
+    await recordGeneratedDownload(config, {
+      downloadId,
+      section,
+      selectedPacks,
+      includedPacks,
+      combinations,
+      minEngineVersion,
+      revision,
+    }, outputPath);
 
     // Both run after finalize so eviction cannot delete the assembly it reads.
     void evictAssemblyCacheIfNeeded(config);
